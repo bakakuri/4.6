@@ -62,7 +62,7 @@ export default function CustomWordsScreen({ user, lang, onBack }) {
   )
 
   return (
-    <div className="page-enter" style={{ padding:'14px 14px 20px', fontFamily:"'Inter',system-ui,sans-serif" }}>
+    <div className="page-enter lm36-polish" style={{ padding:'14px 14px 20px', fontFamily:"'Inter',system-ui,sans-serif" }}>
       <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:20 }}>
         <button onClick={onBack} style={{ background:'none', border:'none', color:C.ts, cursor:'pointer', fontSize:20, padding:0 }}>
           <span>←</span>

@@ -120,7 +120,7 @@ export default function SettingsScreen({ user, lang, onLangChange, onLogout, onN
   }
 
   return (
-    <div className="page-enter" style={{ padding: '16px 16px 24px', fontFamily: "'Inter',system-ui,sans-serif" }}>
+    <div className="page-enter lm36-polish" style={{ padding: '16px 16px 24px', fontFamily: "'Inter',system-ui,sans-serif" }}>
       <div className="lm-settings-intro"><h2>⚙️ პარამეტრები</h2><p>მართე შენი ანგარიში, სწავლა და გარეგნობა.</p></div>
       {error && <div className="lm-settings-error" role="alert">{error}</div>}
       <div className="lm-settings-grid">

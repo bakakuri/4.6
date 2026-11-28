@@ -106,7 +106,7 @@ export default function ProfileScreen({ user, lang, onNav }) {
   })
 
   return (
-    <div className="page-enter" style={{ padding:'14px 14px 20px', fontFamily:"'Inter',system-ui,sans-serif" }}>
+    <div className="page-enter lm36-polish" style={{ padding:'14px 14px 20px', fontFamily:"'Inter',system-ui,sans-serif" }}>
       {/* Avatar + info */}
       <div style={{ display:'flex', alignItems:'center', gap:14, marginBottom:16 }}>
         <label style={{ cursor:'pointer', position:'relative' }}>

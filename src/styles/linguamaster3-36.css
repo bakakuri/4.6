@@ -1,0 +1,41 @@
+/* LinguaMaster 3.6 — visual polish and password recovery.
+   Scoped to real legacy screen hosts to avoid affecting the navigation shell. */
+.lm36-polish{width:100%;min-width:0;max-width:100%;isolation:isolate}
+.lm36-polish .card-rise{position:relative;transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease;border-radius:18px!important;box-shadow:0 9px 27px rgba(93,74,158,.09)}
+.lm36-polish .card-rise:hover{transform:translateY(-3px);box-shadow:0 17px 35px rgba(93,74,158,.16)}
+.lm36-polish input:not([type="checkbox"]),.lm36-polish textarea,.lm36-polish select{max-width:100%;min-width:0;border-radius:12px!important;transition:border-color .18s,box-shadow .18s}
+.lm36-polish input:focus-visible,.lm36-polish textarea:focus-visible,.lm36-polish select:focus-visible{outline:2px solid #9274f2;outline-offset:2px;box-shadow:0 0 0 5px rgba(147,112,244,.11)}
+.lm36-polish button{transition:transform .18s ease,box-shadow .18s ease,filter .18s ease}
+.lm36-polish button:focus-visible{outline:3px solid #9375f3!important;outline-offset:3px}
+.lm36-polish button:hover:not(:disabled){filter:brightness(1.04)}
+.lm36-polish button:active:not(:disabled){transform:scale(.975)}
+.lm36-polish button:disabled{opacity:.58;cursor:not-allowed}
+.lm36-polish img,.lm36-polish canvas{max-width:100%}
+.lm36-polish [style*="display: grid"]>*{min-width:0}
+.lm36-polish [style*="font-weight: 800"]{letter-spacing:-.25px}
+.lm36-polish [style*="border-radius: 16px"]{box-shadow:0 8px 23px rgba(86,66,142,.075)}
+.lm36-polish .lm-settings-grid>div{transition:transform .2s,box-shadow .2s}
+.lm36-polish .lm-settings-grid>div:hover{box-shadow:0 16px 33px rgba(91,75,156,.12)}
+.lm-auth{background:radial-gradient(ellipse 680px 480px at 10% 4%,rgba(197,174,255,.2),transparent),radial-gradient(ellipse 720px 480px at 98% 96%,rgba(147,206,255,.19),transparent),#f8f8ff}
+.lm-auth-card{box-shadow:0 26px 72px rgba(78,56,142,.14),inset 0 1px rgba(255,255,255,.7)!important;animation:lm36-pop .5s cubic-bezier(.21,.8,.29,1.04) both}
+.lm-auth-field input{transition:border-color .18s,box-shadow .18s!important}
+.lm-auth-field input:focus-visible{outline:2px solid #9779ed!important;outline-offset:2px;box-shadow:0 0 0 5px rgba(148,119,238,.14)}
+.lm-auth-secondary{width:100%;padding:14px 10px 8px;margin-top:6px;border:0;background:transparent;color:#7151bf;font-weight:800;font-size:12px;font-family:inherit;cursor:pointer;border-radius:11px;transition:background .2s}
+.lm-auth-secondary:hover{background:rgba(144,109,228,.085)}
+.lm-auth-secondary:focus-visible{outline:3px solid #9375ed;outline-offset:2px}
+.lm-auth-illustration{animation:lm36-float 4.3s ease-in-out infinite}
+.lm-recovery-screen{min-height:100dvh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 5% 5%,#e5ddff,transparent 38%),radial-gradient(circle at 92% 95%,#d8ebff,transparent 36%),#f8f9ff;font-family:Inter,system-ui,sans-serif}
+.lm-recovery-card{width:min(100%,480px);padding:clamp(25px,5vw,43px);border:1px solid rgba(202,190,242,.8);border-radius:29px;background:rgba(255,255,255,.94);box-shadow:0 26px 75px rgba(80,60,150,.15);animation:lm36-pop .45s both}
+.lm-recovery-illustration{font-size:48px;width:76px;height:76px;border-radius:23px;display:grid;place-items:center;margin:0 auto 20px;background:#eee8ff;box-shadow:0 10px 24px rgba(137,110,218,.14)}
+.lm-recovery-kicker{display:block;text-align:center;text-transform:uppercase;font-size:11px;font-weight:850;letter-spacing:.08em;color:#8565ce;margin-bottom:13px}
+.lm-recovery-card h1{font-size:clamp(23px,4vw,29px);color:#292343;text-align:center;font-weight:900;letter-spacing:-.7px;margin:0 0 12px}
+.lm-recovery-card p{font-size:13px;color:#817a97;line-height:1.8;text-align:center;margin:0 0 25px}
+.lm-recovery-card .lm-auth-field{display:grid;gap:7px;margin-bottom:17px;color:#55506f;font-size:12px;font-weight:800}
+.lm-recovery-card .lm-auth-field input{width:100%;padding:14px 13px;border:1px solid #d9d1ed;border-radius:12px;color:#292343;background:#fff}
+.lm-recovery-show{display:flex;align-items:center;gap:9px;font-size:12px;color:#69617a;margin:0 0 22px;cursor:pointer}
+.lm-recovery-show input{accent-color:#8064d8}
+.lm-recovery-card .lm-auth-submit{width:100%;min-height:47px}
+@keyframes lm36-pop{from{opacity:0;transform:translateY(11px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes lm36-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@media(max-width:640px){.lm36-polish{padding-left:12px!important;padding-right:12px!important}.lm36-polish .card-rise{border-radius:14px!important}.lm-recovery-screen{padding:14px}.lm-recovery-card{border-radius:22px;padding:26px 21px}}
+@media(prefers-reduced-motion:reduce){.lm36-polish *,.lm-auth-card,.lm-auth-illustration,.lm-recovery-card{animation:none!important;transition:none!important}}

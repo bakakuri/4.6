@@ -1,14 +1,15 @@
 {
   "name": "linguamaster",
   "private": true,
-  "version": "3.5.0",
+  "version": "3.6.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "npm run audit && npm run test:duels && vite build && node scripts/bundle-budget.mjs",
     "preview": "vite preview",
     "audit": "node scripts/audit.mjs",
-    "test:duels": "node --test tests/duelSync.test.mjs"
+    "test:duels": "node --test tests/duelSync.test.mjs",
+    "test:e2e:staging": "node scripts/e2e-staging.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",

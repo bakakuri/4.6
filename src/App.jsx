@@ -4,6 +4,7 @@ import { supabase } from './lib/supabase.js'
 import { getProfile, updateProfile, bumpSession, bumpActivity } from './utils/db.js'
 
 import AuthScreen        from './components/AuthScreen.jsx'
+import PasswordRecoveryScreen from './components/PasswordRecoveryScreen.jsx'
 import LangSelect        from './components/LangSelect.jsx'
 import Sidebar           from './components/Sidebar.jsx'
 import LinguaShell from './components/LinguaShell.jsx'
@@ -17,6 +18,7 @@ import './styles/linguamaster3-qa.css'
 import './styles/linguamaster3-reliability.css'
 import './styles/linguamaster3-34.css'
 import './styles/linguamaster3-35.css'
+import './styles/linguamaster3-36.css'
 const HomeScreenV3 = lazy(() => import('./screens/HomeScreenV3.jsx'))
 const LearningPathScreen = lazy(() => import('./screens/LearningPathScreen.jsx'))
 const FlashcardScreenV3 = lazy(() => import('./screens/FlashcardScreenV3.jsx'))
@@ -35,6 +37,7 @@ const PracticeQueueScreen = lazy(() => import('./screens/PracticeQueueScreen.jsx
 function Inner() {
   const { C } = useTheme()
   const [session,     setSession]     = useState(undefined)
+  const [recoveryMode, setRecoveryMode] = useState(false)
   const [notifQueue,    setNotifQueue]    = useState([])
   const [friendReqCount,setFriendReqCount]= useState(0)
   const [dmCount,       setDmCount]       = useState(0)
@@ -86,8 +89,10 @@ function Inner() {
     }).catch(() => {
       if (active) { setSession(null); setProfileError('სესიის შემოწმება ვერ მოხერხდა.') }
     })
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_ev, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return
+      if (event === 'PASSWORD_RECOVERY') setRecoveryMode(true)
+      if (event === 'SIGNED_OUT') setRecoveryMode(false)
       setSession(session)
       if (session?.user?.id) {
         const id = session.user.id
@@ -176,6 +181,7 @@ function Inner() {
   }, [session?.user?.id])
 
   if (session === undefined) return (<div style={{ minHeight:'100vh', background: C.bg, display:'flex', alignItems:'center', justifyContent:'center' }}><span style={{ fontSize:40 }}>🌍</span></div>)
+  if (recoveryMode && session) return <PasswordRecoveryScreen onComplete={() => { setRecoveryMode(false); navigate('home') }} />
   if (!session) return <AuthScreen />
   if (!profile) return (<div role="status" style={{ minHeight:'100vh', background:C.bg, display:'grid', placeItems:'center', padding:25 }}><div style={{textAlign:'center',maxWidth:400,color:C.t}}><div style={{fontSize:40,marginBottom:12}}>🌍</div><h1 style={{fontSize:20}}>{profileError?'კავშირის პრობლემა':'პროფილი იტვირთება…'}</h1><p style={{color:C.ts,fontSize:13}}>{profileError||'მიმდინარეობს ანგარიშის მონაცემების ჩატვირთვა.'}</p>{profileError&&<button type="button" onClick={()=>void loadProfile(session.user.id)} style={{background:C.a,color:'#fff',border:0,borderRadius:12,padding:'12px 18px',fontWeight:800}}>ხელახლა ცდა</button>}</div></div>)
 

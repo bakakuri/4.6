@@ -163,7 +163,7 @@ export default function FriendsScreen({ user, onNav, onChallenge }) {
   )
 
   return (
-    <div className="page-enter" style={{ padding:'14px 14px 20px', fontFamily:"'Inter',system-ui,sans-serif" }}>
+    <div className="page-enter lm36-polish" style={{ padding:'14px 14px 20px', fontFamily:"'Inter',system-ui,sans-serif" }}>
 
       {toast && (
         <div className="pop-in" style={{ position:'fixed', top:70, left:'50%',
