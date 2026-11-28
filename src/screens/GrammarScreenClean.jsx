@@ -311,7 +311,7 @@ export default function GrammarScreen({ lang }) {
 
   return (
     <GrammarErrorBoundary C={C}>
-      <div style={{ padding: 16 }}>
+      <div className="lm40-grammar" style={{ padding: 16 }}>
         <div style={{ marginBottom: 18 }}>
           <div style={{ color: C.t, fontWeight: 900, fontSize: 25 }}>📖 გრამატიკა 3.0</div>
           <div style={{ color: C.ts, fontSize: 13, marginTop: 5, lineHeight: 1.7 }}>{LANG[lang]?.flag} {LANG[lang]?.name} · Learn → Practice → Mistakes → SRS → Mastery</div>
@@ -330,23 +330,23 @@ export default function GrammarScreen({ lang }) {
         <SectionCard title="⚡ Grammar phases" C={C} gls={gls}>
           <div style={{ display: 'grid', gap: 8 }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 8 }}>
-              <button onClick={() => setMode('diagnostic')} style={{ borderRadius: 12, padding: '10px 12px', border: `1px solid ${C.bdL}`, background: C.card2, color: C.t, fontFamily: 'inherit' }}>🧭 Diagnostic</button>
-              <button onClick={() => setMode('analytics')} style={{ borderRadius: 12, padding: '10px 12px', border: `1px solid ${C.bdL}`, background: C.card2, color: C.t, fontFamily: 'inherit' }}>📊 Analytics</button>
-              <button onClick={() => setMode('roadmap')} style={{ borderRadius: 12, padding: '10px 12px', border: `1px solid ${C.bdL}`, background: C.card2, color: C.t, fontFamily: 'inherit' }}>🧭 Roadmap</button>
-              <button onClick={() => setMode('practice')} style={{ borderRadius: 12, padding: '10px 12px', border: `1px solid ${C.bdL}`, background: C.card2, color: C.t, fontFamily: 'inherit' }}>🎛️ Practice modes</button>
-              <button onClick={() => setMode('report')} style={{ borderRadius: 12, padding: '10px 12px', border: `1px solid ${C.bdL}`, background: C.card2, color: C.t, fontFamily: 'inherit' }}>📈 Report</button>
-              <button onClick={() => setMode('advanced')} style={{ borderRadius: 12, padding: '10px 12px', border: `1px solid ${C.bdL}`, background: C.card2, color: C.t, fontFamily: 'inherit' }}>🧠 Advanced hub</button>
-              <button onClick={() => setMode('curriculum')} style={{ borderRadius: 12, padding: '10px 12px', border: `1px solid ${C.bdL}`, background: C.card2, color: C.t, fontFamily: 'inherit' }}>🗺️ Curriculum</button>
-              <button onClick={() => setMode('quality')} style={{ borderRadius: 12, padding: '10px 12px', border: `1px solid ${C.bdL}`, background: C.card2, color: C.t, fontFamily: 'inherit' }}>🧪 QA</button>
+              <button onClick={() => setMode('diagnostic')} style={{ borderRadius: 12, padding: '10px 12px', border: `1px solid ${C.bdL}`, background: C.card2, color: C.t, fontFamily: 'inherit' }}>🧭 დონის შეფასება</button>
+              <button onClick={() => setMode('analytics')} style={{ borderRadius: 12, padding: '10px 12px', border: `1px solid ${C.bdL}`, background: C.card2, color: C.t, fontFamily: 'inherit' }}>📊 ანალიტიკა</button>
+              <button onClick={() => setMode('roadmap')} style={{ borderRadius: 12, padding: '10px 12px', border: `1px solid ${C.bdL}`, background: C.card2, color: C.t, fontFamily: 'inherit' }}>🗺️ სასწავლო რუკა</button>
+              <button onClick={() => setMode('practice')} style={{ borderRadius: 12, padding: '10px 12px', border: `1px solid ${C.bdL}`, background: C.card2, color: C.t, fontFamily: 'inherit' }}>🎛️ პრაქტიკის რეჟიმები</button>
+              <button onClick={() => setMode('report')} style={{ borderRadius: 12, padding: '10px 12px', border: `1px solid ${C.bdL}`, background: C.card2, color: C.t, fontFamily: 'inherit' }}>📈 ანგარიში</button>
+              <button onClick={() => setMode('advanced')} style={{ borderRadius: 12, padding: '10px 12px', border: `1px solid ${C.bdL}`, background: C.card2, color: C.t, fontFamily: 'inherit' }}>🧠 დამატებითი მასალა</button>
+              <button onClick={() => setMode('curriculum')} style={{ borderRadius: 12, padding: '10px 12px', border: `1px solid ${C.bdL}`, background: C.card2, color: C.t, fontFamily: 'inherit' }}>🗺️ სასწავლო პროგრამა</button>
+              <button onClick={() => setMode('quality')} style={{ borderRadius: 12, padding: '10px 12px', border: `1px solid ${C.bdL}`, background: C.card2, color: C.t, fontFamily: 'inherit' }}>🧪 ცოდნის შემოწმება</button>
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <button onClick={() => setMode('mistakes')} style={{ borderRadius: 12, padding: '9px 12px', border: `1px solid ${C.bdL}`, background: C.card2, color: C.t, fontFamily: 'inherit' }}>❌ Mistakes {due.length ? `(${due.length})` : ''}</button>
-              <button onClick={() => setMode('review')} style={{ borderRadius: 12, padding: '9px 12px', border: `1px solid ${C.bdL}`, background: C.card2, color: C.t, fontFamily: 'inherit' }}>🔁 Review</button>
+              <button onClick={() => setMode('mistakes')} style={{ borderRadius: 12, padding: '9px 12px', border: `1px solid ${C.bdL}`, background: C.card2, color: C.t, fontFamily: 'inherit' }}>❌ შეცდომები {due.length ? `(${due.length})` : ''}</button>
+              <button onClick={() => setMode('review')} style={{ borderRadius: 12, padding: '9px 12px', border: `1px solid ${C.bdL}`, background: C.card2, color: C.t, fontFamily: 'inherit' }}>🔁 გამეორება</button>
             </div>
           </div>
         </SectionCard>
 
-        <SectionCard title="🔎 Search and filter" C={C} gls={gls}>
+        <SectionCard title="🔎 თემების ძიება და ფილტრი" C={C} gls={gls}>
           <input value={query} onChange={e => setQuery(e.target.value)} placeholder="🔎 მოძებნე გრამატიკული თემა..." style={{ width: '100%', boxSizing: 'border-box', padding: 13, borderRadius: 12, border: `1px solid ${C.bdL}`, background: C.card2, color: C.t, fontFamily: 'inherit' }} />
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
             {[['all', 'ყველა'], ['learning', 'ვწავლობ'], ['mastered', 'ათვისებული'], ['bookmarks', 'რჩეულები']].map(([key, label]) => <button key={key} onClick={() => setFilter(key)} style={{ borderRadius: 99, padding: '8px 12px', border: `1px solid ${filter === key ? C.a : C.bdL}`, background: filter === key ? `${C.a}18` : C.card3, color: filter === key ? C.a : C.ts, fontFamily: 'inherit' }}>{label}</button>)}

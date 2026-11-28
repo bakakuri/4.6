@@ -35,7 +35,7 @@ const app=read('src/App.jsx'),html=read('index.html'),shell=read('src/components
 const source=read('src/utils/db.js'),auth=read('src/components/AuthScreen.jsx')
 check('All ten feature screens wired', (app.match(/<FeatureScreenV3 kind=/g)||[]).length===10)
 check('Feature screens receive authenticated user', (app.match(/user=\{user\} onNav=\{navigate\}>/g)||[]).length===10)
-check('Responsive nav and 3.1 branding',shell.includes("LinguaMaster 3.6")&&shell.includes('lm-bottom-nav'))
+check('Responsive nav and 3.1 branding',shell.includes("LinguaMaster 4.0")&&shell.includes('lm-bottom-nav'))
 check('Georgian document and accessible viewport',html.includes('lang="ka"')&&!html.includes('user-scalable=no'))
 check('No published default admin password hint',!auth.includes('admin123456'))
 check('Progress saving propagates errors',source.includes("if (error) throw error"))
@@ -100,7 +100,7 @@ check('User-specific duel view and stale event guards exist',
  syncHelpers.includes('deriveDuelView')&&syncHelpers.includes('shouldApplyDuelUpdate'))
 
 
-check('3.6 visual and release branding',app.includes('linguamaster3-36.css')&&html.includes('LinguaMaster 3.6')&&auth.includes('>3.6</small>'))
+check('3.6 visual and release branding',app.includes('linguamaster3-36.css')&&html.includes('LinguaMaster 4.0')&&auth.includes('>4.0</small>'))
 check('Completed match history is available in lobby',duelScreen.includes('getRecentCompletedDuel(user.id)')&&duelScreen.includes('lm-duel-last-result'))
 check('Network offline state is visible',duelScreen.includes("window.addEventListener('offline'")&&duelScreen.includes("connection === 'offline'"))
 check('Duels reject stale regressing scores',syncHelpers.includes('terminal.has(current.status)')&&syncHelpers.includes("key of ['ch_answered'"))
@@ -134,6 +134,22 @@ check('Remaining legacy learning pages have scoped visual polish',
  authApp.includes('linguamaster3-36.css'))
 
 check('Staging safety is tested without any external requests',existsSync(join(root,'tests/stagingGuard.test.mjs')))
+
+const mission=read('src/components/StudyMission.jsx')
+const world=read('src/utils/wordBank.js')
+const flash4=read('src/screens/FlashcardScreenV3.jsx')
+const ex4=read('src/screens/ExercisesScreen.jsx')
+const grammar4=read('src/screens/GrammarScreenClean.jsx')
+check('Version 4.0 theme imported',app.includes('linguamaster4.css')&&read('src/styles/linguamaster4.css').includes('prefers-reduced-motion'))
+check('Transparent PNG interface assets are tracked',
+ ['3d-book','3d-cards','3d-headphones','3d-trophy','3d-speech','3d-target'].every(x=>existsSync(join(root,'public/images/'+x+'.png'))))
+check('Daily learning mission has three working routes',mission.includes("route: 'flashcards'")&&mission.includes("route: 'grammar'")&&mission.includes("route: 'exercises'")&&read('src/screens/HomeScreenV3.jsx').includes('<StudyMission'))
+check('Keyboard flip and rating shortcuts installed',flash4.includes("event.code === 'Space'")&&flash4.includes("Digit1:'hard'")&&flash4.includes('window.removeEventListener'))
+check('Exercise starter mode and failed progress recovery',ex4.includes('setStarterMode(')&&ex4.includes("getProgress(user.id, lang, true)")&&ex4.includes('setLoadError('))
+check('Grammar modes translated and available',grammar4.includes('დონის შეფასება')&&grammar4.includes("setMode('diagnostic')"))
+check('Time-based word review and repeatable tests',world.includes('reviewIntervalMs')&&existsSync(join(root,'tests/wordBank.test.mjs')))
+check('PNG favicon and no inline SVG icon',html.includes('type="image/png"')&&!html.includes('image/svg+xml'))
+
 for(const item of report)console.log((item.pass?'PASS':'FAIL')+'  '+item.name)
 if(broken.length)console.error('Broken imports:\n'+broken.join('\n'))
 console.log('\nAudit: '+(report.length-failed)+'/'+report.length+' checks passed')

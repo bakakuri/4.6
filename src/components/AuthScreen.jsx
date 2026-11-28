@@ -63,9 +63,9 @@ export default function AuthScreen(){
   }
   return <div className="lm-auth">
     <section className="lm-auth-visual" aria-label="LinguaMaster-ის შესახებ">
-      <div className="lm-auth-brand"><span className="lm-auth-brand-symbol">✦</span>LinguaMaster <small style={{fontSize:11,color:'#8b70db'}}>3.6</small></div>
+      <div className="lm-auth-brand"><span className="lm-auth-brand-symbol">✦</span>LinguaMaster <small style={{fontSize:11,color:'#8b70db'}}>4.0</small></div>
       <div className="lm-auth-visual-center">
-        <div className="lm-auth-illustration" aria-hidden="true">👩🏻‍🎓📚</div>
+        <div className="lm-auth-illustration lm40-auth-art" aria-hidden="true"><img src="/images/3d-book.png" width="140" height="140" alt=""/><img src="/images/3d-headphones.png" width="72" height="72" alt=""/></div>
         <h1>ახალი ენა — ახალი შესაძლებლობები</h1>
         <p>ისწავლე სიტყვები, გაივარჯიშე საუბარში და აიმაღლე ცოდნა ყოველდღე — შენი ტემპით.</p>
       </div>

@@ -98,6 +98,25 @@ export default function FlashcardScreenV3({ user, lang }) {
   }
   const pronounce = (e) => {e.stopPropagation();if(card) speakWord(card.w||card.word,language?.code)}
   const flip = () => setFlipped(f=>!f)
+  useEffect(() => {
+    const onKey = event => {
+      const element = event.target
+      if (event.altKey || event.ctrlKey || event.metaKey || event.repeat ||
+          element?.closest?.('input, textarea, select, button, [contenteditable="true"]')) return
+      if (event.code === 'Space' && card) {
+        event.preventDefault()
+        setFlipped(v => !v)
+      } else if (flipped && !busy && card) {
+        const rating = { Digit1:'hard', Digit2:'medium', Digit3:'easy' }[event.code]
+        if (rating) {
+          event.preventDefault()
+          void advance(rating)
+        }
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [card, flipped, busy, advance])
   const term = card?.w || card?.word || ''
   const translation = card?.t || card?.translation || ''
   const mastery = Number(progress?.[card?.id]?.mastery)||0
@@ -123,9 +142,9 @@ export default function FlashcardScreenV3({ user, lang }) {
             <div className="lm-flash-word">{term}</div>
             <div className="lm-flash-ipa">{card.ph || 'გამოთქმა'}</div>
             <button className="lm-icon-btn" type="button" style={{marginTop:15}} onClick={pronounce} aria-label="სიტყვის გამოთქმის მოსმენა">🔊</button>
-            <div className="lm-flash-illustration" aria-hidden="true">🌍</div>
+            <div className="lm-flash-illustration lm40-card-art" aria-hidden="true"><img src="/images/3d-cards.png" alt="" width="96" height="96" loading="lazy"/></div>
             <div className="lm-flash-example">{card.ex || 'შეეცადე ამ სიტყვის გამოყენებას წინადადებაში.'}</div>
-            <div className="lm-flash-hint">დააჭირე ბარათს, რომ ნახო თარგმანი ↻</div>
+            <div className="lm-flash-hint">დააჭირე ბარათს ან Space ღილაკს, რომ ნახო თარგმანი ↻</div>
           </div>
           <div className="lm-flash-face lm-flash-back">
             <span className="lm-new-badge">ქართული მნიშვნელობა</span>
@@ -136,11 +155,12 @@ export default function FlashcardScreenV3({ user, lang }) {
           </div>
         </div>
       </div>
-      <div className="lm-rating" aria-label="სიტყვის ცოდნის შეფასება">
+      <div className="lm-rating lm40-ratings" aria-label="სიტყვის ცოდნის შეფასება">
         <button type="button" className="hard" disabled={busy||!flipped} onClick={()=>advance('hard')}>❤️ რთული</button>
         <button type="button" className="medium" disabled={busy||!flipped} onClick={()=>advance('medium')}>💛 საშუალო</button>
         <button type="button" className="easy" disabled={busy||!flipped} onClick={()=>advance('easy')}>💚 ადვილი</button>
       </div>
+      <p className="lm40-keys" aria-label="კლავიატურის მალსახმობები">კლავიატურა: Space — გადაბრუნება · 1 — რთული · 2 — საშუალო · 3 — ადვილი</p>
       {!flipped && <p className="lm-subtitle" style={{textAlign:'center',marginTop:12}}>ჯერ გადააბრუნე ბარათი, შემდეგ შეაფასე.</p>}
       <div style={{display:'flex',justifyContent:'center',gap:12,marginTop:18,flexWrap:'wrap'}}>
         <button className="lm-toggle" onClick={toggleQueue} disabled={busy}>{queue.has(card.id)?'✓ გამეორებიდან ამოღება':'+ გამეორებაში დამატება'}</button>

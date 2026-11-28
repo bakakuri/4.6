@@ -436,14 +436,25 @@ export default function ExercisesScreen({ user, lang }) {
   const { C } = useTheme()
   const [type, setType] = useState(null)
   const [learnedWords, setLearnedWords] = useState(null) // null = loading
+  const [starterMode, setStarterMode] = useState(false)
+  const [loadError, setLoadError] = useState('')
   const isGerman = lang === 'german'
 
   useEffect(() => {
-    setLearnedWords(null)
-    getProgress(user.id, lang).then(prog => {
-      const lw = allWords(lang).filter(w => (prog[w.id]?.mastery || 0) >= 100)
-      setLearnedWords(lw)
+    let alive = true
+    setLearnedWords(null); setLoadError(''); setType(null)
+    getProgress(user.id, lang, true).then(prog => {
+      if (!alive) return
+      const unique = [...new Map(allWords(lang).map(w => [w.id, w])).values()]
+      const learned = unique.filter(w => (prog[w.id]?.mastery || 0) >= 100)
+      setStarterMode(learned.length < 4)
+      setLearnedWords(learned.length >= 4 ? learned : unique.slice(0, 18))
+    }).catch(() => {
+      if (!alive) return
+      setLoadError('სასწავლო პროგრესის ჩატვირთვა ვერ მოხერხდა. სცადე თავიდან.')
+      setLearnedWords([])
     })
+    return () => { alive = false }
   }, [user.id, lang])
 
   const EXERCISES = [
@@ -476,9 +487,9 @@ export default function ExercisesScreen({ user, lang }) {
         </div>
         <div style={{ textAlign:'center', padding:'40px 24px' }}>
           <div style={{ fontSize:56, marginBottom:16 }}>🃏</div>
-          <div style={{ color:C.t, fontWeight:800, fontSize:18, marginBottom:10 }}>ჯერ სიტყვები არ გისწავლია</div>
+          <div style={{ color:C.t, fontWeight:800, fontSize:18, marginBottom:10 }}>{loadError ? 'დროებითი კავშირის პრობლემა' : 'სიტყვები ჯერ არ არის დამატებული'}</div>
           <div style={{ color:C.ts, fontSize:14, lineHeight:1.7 }}>
-            სავარჯიშოები მუშაობს მხოლოდ <strong style={{ color:C.t }}>ნასწავლ</strong> სიტყვებზე.<br/>
+            {loadError || <>ამ ენაზე სავარჯიშოებისთვის სიტყვები ჯერ მიუწვდომელია.<br/></>}<br/>
             ჯერ ფლეშქარდებით ისწავლე სიტყვები,<br/>შემდეგ დაბრუნდი აქ ვარჯიშისთვის! 💪
           </div>
         </div>
@@ -507,10 +518,11 @@ export default function ExercisesScreen({ user, lang }) {
       <div style={{ marginBottom:20 }}>
         <div style={{ color:C.t, fontWeight:800, fontSize:22 }}>🎮 სავარჯიშოები</div>
         <div style={{ color:C.ts, fontSize:13, marginTop:4 }}>
-          {LANG[lang]?.flag} {LANG[lang]?.name} · ✅ {learnedWords.length} ნასწავლი სიტყვა
+          {LANG[lang]?.flag} {LANG[lang]?.name} · {starterMode ? '🌱 საწყისი პრაქტიკა — 18-მდე სიტყვა' : '✅ '+learnedWords.length+' ნასწავლი სიტყვა'}
         </div>
       </div>
-      {EXERCISES.map((ex,ei)=>(
+      {starterMode && <p role="status" className="lm40-starter-note">🌱 დასაწყებად ყველა სიტყვის სრულად შესწავლა საჭირო არ არის. ეს რეჟიმი შეიცავს საწყის სიტყვებს; უკეთესი შედეგისთვის ფლეშქარდებიც გაიმეორე.</p>}
+      <div className="lm40-exercise-grid">{EXERCISES.map((ex,ei)=>(
         <button key={ex.id} onClick={()=>setType(ex.id)}
           className="card-rise tap"
           style={{ animationDelay:`${ei*55}ms`, width:'100%', textAlign:'left', padding:18, background:`linear-gradient(135deg,${C.card2},${C.card3})`, border:`1px solid ${C.bdL}`, borderRadius:16, marginBottom:10, cursor:'pointer', display:'flex', alignItems:'center', gap:14, fontFamily:'inherit' }}>
@@ -521,7 +533,7 @@ export default function ExercisesScreen({ user, lang }) {
           </div>
           <span style={{ color:ex.col, fontSize:20 }}>›</span>
         </button>
-      ))}
+      ))}</div>
     </div>
   )
 }

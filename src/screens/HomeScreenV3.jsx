@@ -5,6 +5,7 @@ import { getStats, getDailyLearned, getLeaderboard } from '../utils/db.js'
 import { calcLevel } from '../utils/gamification.js'
 import { speakWord } from '../utils/helpers.js'
 import LegacyDashboard from './HomeScreen.jsx'
+import StudyMission from '../components/StudyMission.jsx'
 
 const shortcuts = [
   ['grammar','📖','გრამატიკა','ვიზუალური გაკვეთილები'],
@@ -57,9 +58,10 @@ export default function HomeScreenV3({ user, lang, onNav }) {
         <p>ყოველი ახალი სიტყვა ახალ შესაძლებლობას ხსნის. განაგრძე შენი სასწავლო გზა!</p>
         <button className="lm-primary-btn" onClick={()=>onNav('flashcards')}>გააგრძელე სწავლა <span aria-hidden="true">▶</span></button>
       </div>
-      <div className="lm-hero-art" aria-hidden="true">👩🏻‍🎓<span className="lm-hero-chip">✨ +XP</span></div>
+      <div className="lm-hero-art lm40-hero-visual" aria-hidden="true"><img className="lm40-hero-main" src="/images/3d-book.png" width="160" height="160" alt="" /><img className="lm40-hero-float lm40-float-a" src="/images/3d-cards.png" width="82" height="82" alt="" /><img className="lm40-hero-float lm40-float-b" src="/images/3d-trophy.png" width="80" height="80" alt="" /><span className="lm-hero-chip">✨ +XP</span></div>
     </section>
 
+    <StudyMission daily={daily} goal={goal} onNav={onNav} />
     {error && <div role="status" className="lm-card" style={{color:'#ae6b2a'}}>{error} სასწავლო გვერდებზე გადასვლა მაინც შეგიძლია.</div>}
     <div className="lm-grid lm-grid-4">
       {[
