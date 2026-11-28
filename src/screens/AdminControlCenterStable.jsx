@@ -358,9 +358,9 @@ export default function AdminControlCenterStable({ user }) {
                   <div style={{ color: C.ts, fontSize: 11 }}>⚡ {profile.xp || 0} XP · 🔥 {profile.streak || 0} streak</div>
                 </div>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  <Btn disabled={saving} onClick={() => adminSetXP(profile.id, Number(profile.xp || 0) + 100, user?.id).then(reload)}>+100 XP</Btn>
-                  <Btn disabled={saving} onClick={() => adminToggleAdmin(profile.id, !profile.is_admin, user?.id).then(reload)}>{profile.is_admin ? 'Remove admin' : 'Make admin'}</Btn>
-                  <Btn disabled={saving} onClick={() => adminToggleBlock(profile.id, !profile.chat_blocked, user?.id).then(reload)}>{profile.chat_blocked ? 'Unblock' : 'Block'}</Btn>
+                  <Btn disabled={saving} onClick={() => run(() => adminSetXP(profile.id, Number(profile.xp || 0) + 100, user?.id), 'XP განახლდა')}>+100 XP</Btn>
+                  <Btn disabled={saving} onClick={() => run(() => adminToggleAdmin(profile.id, !profile.is_admin, user?.id), 'როლი განახლდა')}>{profile.is_admin ? 'Remove admin' : 'Make admin'}</Btn>
+                  <Btn disabled={saving} onClick={() => run(() => adminToggleBlock(profile.id, !profile.chat_blocked, user?.id), 'მომხმარებლის სტატუსი განახლდა')}>{profile.chat_blocked ? 'Unblock' : 'Block'}</Btn>
                 </div>
               </div>
             ))}

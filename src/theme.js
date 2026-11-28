@@ -2,7 +2,7 @@
 export const DARK = {
   bg:'#030509',bg1:'#07091a',bg2:'#0b0f22',bg3:'#10162d',
   card:'#0d1224',card2:'#121930',card3:'#18213d',card4:'#1d2745',
-  a:'#5d6bff',aH:'#7b87ff',aG:'rgba(93,107,255,0.18)',
+  a:'#7054eb',aH:'#7b87ff',aG:'rgba(93,107,255,0.18)',
   gold:'#f0a830',goldG:'rgba(240,168,48,0.18)',
   g:'#11c490',gG:'rgba(17,196,144,0.18)',
   r:'#ff4f6b',rG:'rgba(255,79,107,0.18)',
@@ -13,15 +13,15 @@ export const DARK = {
 
 // ─── Light Theme ───────────────────────────────────────────────
 export const LIGHT = {
-  bg:'#f4f6ff',bg1:'#eef0ff',bg2:'#e8eaff',bg3:'#e0e4ff',
-  card:'#ffffff',card2:'#f8f9ff',card3:'#eef0ff',card4:'#e4e8ff',
-  a:'#5d6bff',aH:'#4455ee',aG:'rgba(93,107,255,0.12)',
+  bg:'#f6f7ff',bg1:'#f3f1ff',bg2:'#eeebff',bg3:'#e6e0ff',
+  card:'#ffffff',card2:'#fbfaff',card3:'#f0edff',card4:'#e5ddff',
+  a:'#5d6bff',aH:'#5f42da',aG:'rgba(112,84,235,0.13)',
   gold:'#cc8800',goldG:'rgba(204,136,0,0.12)',
   g:'#00966d',gG:'rgba(0,150,109,0.12)',
   r:'#dd2244',rG:'rgba(221,34,68,0.12)',
-  o:'#dd7700',b:'#1188ee',p:'#8833cc',
-  t:'#0d1030',ts:'#3d4878',tm:'#8891b8',
-  bd:'#c8d0f0',bdL:'#d8e0f8',
+  o:'#dd7700',b:'#1188ee',p:'#9868e9',
+  t:'#272547',ts:'#5e6086',tm:'#8384a7',
+  bd:'#ded9f4',bdL:'#e8e4f8',
 }
 
 // ─── Static constants (no colour) ─────────────────────────────

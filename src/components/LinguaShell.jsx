@@ -32,8 +32,7 @@ const titles = {
 }
 const tabs = [
   ['home','🏠','მთავარი'], ['path','🗺️','გზა'], ['flashcards','🃏','სიტყვები'],
-  ['grammar','📖','გრამატიკა'], ['exercises','🎮','ვარჯიში'],
-  ['profile','👤','პროფილი'],
+  ['exercises','🎮','პრაქტიკა'], ['profile','👤','პროფილი'],
 ]
 
 export default function LinguaShell({ page, onNav, user, lang, children, onChangeLanguage, onOpenDictionary, onLogout, notifications = [] }) {
@@ -53,7 +52,7 @@ export default function LinguaShell({ page, onNav, user, lang, children, onChang
       <aside className={'lm-sidebar' + (mobileMenu ? ' open' : '')} aria-label="ძირითადი ნავიგაცია">
         <button type="button" onClick={() => go('home')} className="lm-brand" aria-label="LinguaMaster მთავარი">
           <span className="lm-brand-icon" aria-hidden="true">✦</span>
-          <span>LinguaMaster <small>3.0</small></span>
+          <span>LinguaMaster <small>3.1</small></span>
         </button>
         <div className="lm-nav-scroll">
           <div className="lm-nav-heading">სწავლა</div>
@@ -84,7 +83,7 @@ export default function LinguaShell({ page, onNav, user, lang, children, onChang
           </div>
         </header>
         <main id="main-content" className="lm-content" key={page}>{children}</main>
-        <footer className="lm-footer">LinguaMaster 3.0 · ისწავლე შენი ტემპით 💜</footer>
+        <footer className="lm-footer">LinguaMaster 3.1 · ისწავლე შენი ტემპით 💜</footer>
       </div>
       <nav className="lm-bottom-nav" aria-label="მობილური ნავიგაცია">
         {tabs.map(([id,icon,label]) => <button key={id} type="button" className={page === id ? 'active' : ''} onClick={() => go(id)} aria-current={page === id ? 'page' : undefined}><span aria-hidden="true">{icon}</span><small>{label}</small></button>)}

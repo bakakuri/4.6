@@ -49,11 +49,15 @@ export const ThemeProvider = ({ children }) => {
       }
     }
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!alive) return
       if (session?.user?.id) {
-        setUserId(session.user.id)
-        await loadFromProfile(session.user.id)
+        const uid = session.user.id
+        setUserId(uid)
+        // Supabase recommends not awaiting database calls inside auth callbacks.
+        setTimeout(() => {
+          if (alive) void loadFromProfile(uid).catch(() => setReady(true))
+        }, 0)
       } else {
         setUserId(null)
         setIsDark(false)

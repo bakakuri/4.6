@@ -1,0 +1,47 @@
+#!/usr/bin/env node
+// LinguaMaster 3.1 deterministic source smoke audit.
+// Does not access Supabase, mutate user data or require credentials.
+import { readFileSync, readdirSync, existsSync } from 'node:fs'
+import { dirname, extname, join, resolve } from 'node:path'
+
+const root=process.cwd()
+const report=[]
+let failed=0
+const read=(name)=>readFileSync(join(root,name),'utf8')
+const check=(name,ok)=>{report.push({name,pass:Boolean(ok)});if(!ok)failed++}
+const walk=(dir)=>{
+  let out=[]
+  for(const item of readdirSync(dir,{withFileTypes:true})){
+    const path=join(dir,item.name)
+    if(item.isDirectory())out=out.concat(walk(path))
+    else if(/\.(jsx?|css)$/.test(item.name))out.push(path)
+  }
+  return out
+}
+const all=walk(join(root,'src'))
+let importCount=0,broken=[]
+for(const file of all){
+  const code=readFileSync(file,'utf8')
+  const re=/(?:import|export)\s+(?:[\s\S]*?\s+from\s*)?['"](\.[^'"]+)['"]/g
+  for(const m of code.matchAll(re)){
+    const raw=resolve(dirname(file),m[1])
+    const candidates=[raw,raw+'.js',raw+'.jsx',raw+'.css',join(raw,'index.js'),join(raw,'index.jsx')]
+    importCount++
+    if(!candidates.some(existsSync))broken.push(file.replace(root+'/','')+' → '+m[1])
+  }
+}
+check('Relative imports resolve ('+importCount+')',broken.length===0)
+const app=read('src/App.jsx'),html=read('index.html'),shell=read('src/components/LinguaShell.jsx')
+const source=read('src/utils/db.js'),auth=read('src/components/AuthScreen.jsx')
+check('All ten feature screens wired', (app.match(/<FeatureScreenV3 kind=/g)||[]).length===10)
+check('Feature screens receive authenticated user', (app.match(/user=\{user\} onNav=\{navigate\}>/g)||[]).length===10)
+check('Responsive nav and 3.1 branding',shell.includes("LinguaMaster 3.1")&&shell.includes('lm-bottom-nav'))
+check('Georgian document and accessible viewport',html.includes('lang="ka"')&&!html.includes('user-scalable=no'))
+check('No published default admin password hint',!auth.includes('admin123456'))
+check('Progress saving propagates errors',source.includes("if (error) throw error"))
+check('XP updates use atomic server RPC',source.includes("supabase.rpc('increment_xp'"))
+check('Design supports reduced motion',read('src/styles/linguamaster3-31.css').includes('prefers-reduced-motion'))
+for(const item of report)console.log((item.pass?'PASS':'FAIL')+'  '+item.name)
+if(broken.length)console.error('Broken imports:\n'+broken.join('\n'))
+console.log('\nAudit: '+(report.length-failed)+'/'+report.length+' checks passed')
+if(failed)process.exit(1)

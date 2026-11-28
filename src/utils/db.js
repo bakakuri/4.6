@@ -94,7 +94,7 @@ export const getStats = async (userId, lang) => {
   const ws = allWords(lang)
   const [{ data: prog }, { data: prof }, { data: acts }] = await Promise.all([
     supabase.from('word_progress').select('mastery').eq('user_id', userId).eq('lang', lang),
-    supabase.from('profiles').select('sessions,streak,chat_correct,chat_total,xp,daily_grammar_target,achievements').eq('id', userId).single(),
+    supabase.from('profiles').select('sessions,streak,chat_correct,chat_total,xp,daily_goal,daily_grammar_target,achievements').eq('id', userId).single(),
     supabase.from('activity').select('day_of_week,value').eq('user_id', userId).eq('week_start', weekStart()),
   ])
   const p = prof || {}
@@ -103,7 +103,7 @@ export const getStats = async (userId, lang) => {
   const chatOk = p.chat_correct || 0
   const chatTot = p.chat_total || 0
   const activity = Array.from({ length: 7 }, (_, i) => (acts || []).find(r => r.day_of_week === i)?.value || 0)
-  return { learned, inProg, total: ws.length, sessions: p.sessions || 0, streak: p.streak || 0, chatCorrect: chatOk, totalAns: chatTot, accuracy: chatTot ? Math.round((chatOk / chatTot) * 100) : null, activity, xp: p.xp || 0, daily_goal: p.daily_grammar_target || 10, achievements: p.achievements || [] }
+  return { learned, inProg, total: ws.length, sessions: p.sessions || 0, streak: p.streak || 0, chatCorrect: chatOk, totalAns: chatTot, accuracy: chatTot ? Math.round((chatOk / chatTot) * 100) : null, activity, xp: p.xp || 0, daily_goal: p.daily_goal || 10, achievements: p.achievements || [] }
 }
 
 export const getProfile = async (userId) => {
@@ -157,12 +157,17 @@ export const bumpActivity = async (userId) => {
 }
 
 export const awardXP = async (userId, amount) => {
-  try {
-    const { data } = await supabase.from('profiles').select('xp').eq('id', userId).single()
-    const newXp = (data?.xp || 0) + amount
-    await supabase.from('profiles').update({ xp: newXp }).eq('id', userId)
-    return newXp
-  } catch (e) { console.error('awardXP', e); return 0 }
+  const pts = Number(amount)
+  if (!userId || !Number.isInteger(pts) || pts <= 0 || pts > 100) {
+    throw new Error('არასწორი XP მნიშვნელობა')
+  }
+  // Atomic server-side update avoids lost increments when multiple exercises finish together.
+  // Authorization and anti-cheat validation remain server responsibilities.
+  const { data, error } = await supabase.rpc('increment_xp', {
+    p_user_id: userId, p_amount: pts,
+  })
+  if (error) throw error
+  return Number(data) || 0
 }
 
 export const addXP = awardXP

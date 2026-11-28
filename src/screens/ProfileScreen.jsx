@@ -74,8 +74,10 @@ export default function ProfileScreen({ user, lang, onNav }) {
       setSt(s); setProg(p)
       setPhoto(data?.photo_url || null)
       setHeat(h)
-      setLoading(false)
-    })
+    }).catch(err => {
+      console.error('Profile load failed', err)
+      setSt({ learned: 0, total: 0, xp: 0, streak: 0, achievements: [] })
+    }).finally(() => setLoading(false))
   }, [user.id, lang])
 
   const handlePhoto = (e) => {

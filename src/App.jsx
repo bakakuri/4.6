@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { ThemeProvider, useTheme } from './lib/ThemeContext.jsx'
 import { supabase } from './lib/supabase.js'
-import { getProfile, bumpSession, bumpActivity } from './utils/db.js'
+import { getProfile, updateProfile, bumpSession, bumpActivity } from './utils/db.js'
 
 import AuthScreen        from './components/AuthScreen.jsx'
 import LangSelect        from './components/LangSelect.jsx'
@@ -12,6 +12,7 @@ import './styles/linguamaster3.css'
 import './styles/linguamaster3-path.css'
 import './styles/linguamaster3-compat.css'
 import './styles/linguamaster3-features.css'
+import './styles/linguamaster3-31.css'
 import HomeScreenV3 from './screens/HomeScreenV3.jsx'
 import LearningPathScreen from './screens/LearningPathScreen.jsx'
 import FlashcardScreenV3 from './screens/FlashcardScreenV3.jsx'
@@ -49,6 +50,8 @@ function Inner() {
   }, [])
 
   const [profile,     setProfile]     = useState(null)
+  const [profileError, setProfileError] = useState('')
+  const sessionCountedRef = useRef(null)
   const [page,        setPage]        = useState(() => window.history.state?.page || 'home')
 
   const navigate = (newPage) => {
@@ -72,37 +75,67 @@ function Inner() {
   const [showLangSel, setShowLangSel] = useState(false)
 
   useEffect(() => {
+    let active = true
     supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!active) return
       setSession(session)
-      if (session) loadProfile(session.user.id)
+      if (session?.user?.id) void loadProfile(session.user.id)
+    }).catch(() => {
+      if (active) { setSession(null); setProfileError('სესიის შემოწმება ვერ მოხერხდა.') }
     })
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_ev, session) => {
+      if (!active) return
       setSession(session)
-      if (session) loadProfile(session.user.id)
-      else { setProfile(null); setPage('home'); window.history.replaceState({ page:'home' },'','/') }
+      if (session?.user?.id) {
+        const id = session.user.id
+        setTimeout(() => { if (active) void loadProfile(id) }, 0)
+      } else {
+        sessionCountedRef.current = null
+        setProfile(null)
+        setProfileError('')
+        setPage('home')
+        window.history.replaceState({ page:'home' },'','/')
+      }
     })
-    return () => subscription.unsubscribe()
+    return () => { active = false; subscription.unsubscribe() }
   }, [])
 
   const loadProfile = async (uid) => {
-    const p = await getProfile(uid)
-    setProfile(p)
-    if (p?.current_lang) {
-      bumpSession(uid)
-      bumpActivity(uid)
+    try {
+      const p = await getProfile(uid)
+      if (!p) {
+        setProfileError('პროფილი ვერ ჩაიტვირთა. შეამოწმე კავშირი და სცადე ხელახლა.')
+        return
+      }
+      setProfile(p)
+      setProfileError('')
+      if (p.current_lang && sessionCountedRef.current !== uid) {
+        sessionCountedRef.current = uid
+        void bumpSession(uid)
+        void bumpActivity(uid)
+      }
+    } catch (e) {
+      console.error('loadProfile', e)
+      setProfileError('პროფილის ჩატვირთვისას მოხდა შეცდომა.')
     }
   }
 
   const handleLogout = () => supabase.auth.signOut()
 
   const handleLangChange = async (lang) => {
-    const { updateProfile } = await import('./utils/db.js')
-    await updateProfile(session.user.id, { current_lang: lang })
-    setProfile(p => ({ ...p, current_lang: lang }))
-    setShowLangSel(false)
-    navigate('home')
-    bumpSession(session.user.id)
-    bumpActivity(session.user.id)
+    if (!session?.user?.id) return
+    try {
+      await updateProfile(session.user.id, { current_lang: lang })
+      setProfile(p => ({ ...p, current_lang: lang }))
+      setProfileError('')
+      setShowLangSel(false)
+      navigate('home')
+      void bumpSession(session.user.id)
+      void bumpActivity(session.user.id)
+    } catch (e) {
+      console.error('handleLangChange', e)
+      setProfileError('ენის შეცვლა ვერ შენახა. სცადე თავიდან.')
+    }
   }
 
   useEffect(() => {
@@ -141,7 +174,7 @@ function Inner() {
 
   if (session === undefined) return (<div style={{ minHeight:'100vh', background: C.bg, display:'flex', alignItems:'center', justifyContent:'center' }}><span style={{ fontSize:40 }}>🌍</span></div>)
   if (!session) return <AuthScreen />
-  if (!profile) return (<div style={{ minHeight:'100vh', background: C.bg, display:'flex', alignItems:'center', justifyContent:'center' }}><div style={{ color: C.ts, fontSize:14 }}>პროფილი იტვირთება...</div></div>)
+  if (!profile) return (<div role="status" style={{ minHeight:'100vh', background:C.bg, display:'grid', placeItems:'center', padding:25 }}><div style={{textAlign:'center',maxWidth:400,color:C.t}}><div style={{fontSize:40,marginBottom:12}}>🌍</div><h1 style={{fontSize:20}}>{profileError?'კავშირის პრობლემა':'პროფილი იტვირთება…'}</h1><p style={{color:C.ts,fontSize:13}}>{profileError||'მიმდინარეობს ანგარიშის მონაცემების ჩატვირთვა.'}</p>{profileError&&<button type="button" onClick={()=>void loadProfile(session.user.id)} style={{background:C.a,color:'#fff',border:0,borderRadius:12,padding:'12px 18px',fontWeight:800}}>ხელახლა ცდა</button>}</div></div>)
 
   const isFirstTime = !profile.current_lang
   if (isFirstTime || showLangSel) return <LangSelect onSelect={handleLangChange} isFirstTime={isFirstTime} />
@@ -162,18 +195,18 @@ function Inner() {
       {page==='home'       && <HomeScreenV3 user={user} lang={lang} onNav={navigate} />}
       {page==='path' && <LearningPathScreen user={user} lang={lang} onNav={navigate} />}
       {page==='flashcards' && <FlashcardScreenV3 user={user} lang={lang} />}
-      {page==='grammar'    && <FeatureScreenV3 kind="grammar" lang={lang} onNav={navigate}><div className="lm-legacy"><GrammarScreen lang={lang} /></div></FeatureScreenV3>}
+      {page==='grammar'    && <FeatureScreenV3 kind="grammar" lang={lang} user={user} onNav={navigate}><div className="lm-legacy"><GrammarScreen lang={lang} /></div></FeatureScreenV3>}
       {page==='dictionary' && <DictionaryScreenV3 lang={lang} activeCat={dictCat} />}
-      {page==='exercises'  && <FeatureScreenV3 kind="exercises" lang={lang} onNav={navigate}><div className="lm-legacy"><ExercisesScreen user={user} lang={lang} /></div></FeatureScreenV3>}
-      {page==='profile'    && <FeatureScreenV3 kind="profile" lang={lang} onNav={navigate}><div className="lm-legacy"><ProfileScreen user={user} lang={lang} onNav={navigate} /></div></FeatureScreenV3>}
-      {page==='settings'   && <FeatureScreenV3 kind="settings" lang={lang} onNav={navigate}><div className="lm-legacy"><SettingsScreen user={user} lang={lang} onLangChange={() => setShowLangSel(true)} onLogout={handleLogout} onNav={navigate} onProfileChange={(patch) => setProfile(p => ({ ...p, ...patch }))} /></div></FeatureScreenV3>}
+      {page==='exercises'  && <FeatureScreenV3 kind="exercises" lang={lang} user={user} onNav={navigate}><div className="lm-legacy"><ExercisesScreen user={user} lang={lang} /></div></FeatureScreenV3>}
+      {page==='profile'    && <FeatureScreenV3 kind="profile" lang={lang} user={user} onNav={navigate}><div className="lm-legacy"><ProfileScreen user={user} lang={lang} onNav={navigate} /></div></FeatureScreenV3>}
+      {page==='settings'   && <FeatureScreenV3 kind="settings" lang={lang} user={user} onNav={navigate}><div className="lm-legacy"><SettingsScreen user={user} lang={lang} onLangChange={() => setShowLangSel(true)} onLogout={handleLogout} onNav={navigate} onProfileChange={(patch) => setProfile(p => ({ ...p, ...patch }))} /></div></FeatureScreenV3>}
       {page==='chat'       && <div className="lm-legacy"><ChatScreen user={user} lang={lang} /></div>}
-      {page==='admin' && user.isAdmin && <FeatureScreenV3 kind="admin" lang={lang} onNav={navigate}><div className="lm-legacy lm-admin-host"><AdminControlCenterStable user={user} lang={lang} /></div></FeatureScreenV3>}
-      {page==='duel'       && <FeatureScreenV3 kind="duel" lang={lang} onNav={navigate}><div className="lm-legacy"><DuelScreen user={user} lang={lang} onBack={() => navigate('home')} /></div></FeatureScreenV3>}
-      {page==='friends'    && <FeatureScreenV3 kind="friends" lang={lang} onNav={navigate}><div className="lm-legacy"><FriendsScreen user={user} onNav={navigate} onChallenge={() => navigate('duel')} /></div></FeatureScreenV3>}
-      {page==='customWords'   && <FeatureScreenV3 kind="customWords" lang={lang} onNav={navigate}><div className="lm-legacy"><CustomWordsScreen user={user} lang={lang} onBack={() => navigate('settings')} /></div></FeatureScreenV3>}
-      {page==='practiceQueue'&& <FeatureScreenV3 kind="practiceQueue" lang={lang} onNav={navigate}><div className="lm-legacy"><PracticeQueueScreen user={user} lang={lang} onBack={() => navigate('profile')} /></div></FeatureScreenV3>}
-      {page==='learnedWords' && <FeatureScreenV3 kind="learnedWords" lang={lang} onNav={navigate}><div className="lm-legacy"><LearnedWordsScreen user={user} lang={lang} onBack={() => navigate('profile')} /></div></FeatureScreenV3>}
+      {page==='admin' && user.isAdmin && <FeatureScreenV3 kind="admin" lang={lang} user={user} onNav={navigate}><div className="lm-legacy lm-admin-host"><AdminControlCenterStable user={user} lang={lang} /></div></FeatureScreenV3>}
+      {page==='duel'       && <FeatureScreenV3 kind="duel" lang={lang} user={user} onNav={navigate}><div className="lm-legacy"><DuelScreen user={user} lang={lang} onBack={() => navigate('home')} /></div></FeatureScreenV3>}
+      {page==='friends'    && <FeatureScreenV3 kind="friends" lang={lang} user={user} onNav={navigate}><div className="lm-legacy"><FriendsScreen user={user} onNav={navigate} onChallenge={() => navigate('duel')} /></div></FeatureScreenV3>}
+      {page==='customWords'   && <FeatureScreenV3 kind="customWords" lang={lang} user={user} onNav={navigate}><div className="lm-legacy"><CustomWordsScreen user={user} lang={lang} onBack={() => navigate('settings')} /></div></FeatureScreenV3>}
+      {page==='practiceQueue'&& <FeatureScreenV3 kind="practiceQueue" lang={lang} user={user} onNav={navigate}><div className="lm-legacy"><PracticeQueueScreen user={user} lang={lang} onBack={() => navigate('profile')} /></div></FeatureScreenV3>}
+      {page==='learnedWords' && <FeatureScreenV3 kind="learnedWords" lang={lang} user={user} onNav={navigate}><div className="lm-legacy"><LearnedWordsScreen user={user} lang={lang} onBack={() => navigate('profile')} /></div></FeatureScreenV3>}
       {notifQueue.map((n, i) => (
         <div key={n.id} role="status" onClick={() => {navigate(n.page);dismissNotif(n.id)}} style={{position:'fixed',zIndex:500,top:85+i*74,right:20,background:'#fff',color:'#303055',padding:'13px 17px',borderLeft:'4px solid '+n.color,borderRadius:13,boxShadow:'0 16px 45px #1d1c4b30',cursor:'pointer',maxWidth:340}}>
           <strong style={{fontSize:13}}>{n.icon} {n.title}</strong><div style={{fontSize:11,marginTop:4}}>{n.body}</div>
