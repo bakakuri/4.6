@@ -5,11 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run audit && npm run test:duels && vite build && node scripts/bundle-budget.mjs",
+    "build": "npm run audit && npm run test:duels && npm run test:staging-guard && vite build && node scripts/bundle-budget.mjs",
     "preview": "vite preview",
     "audit": "node scripts/audit.mjs",
     "test:duels": "node --test tests/duelSync.test.mjs",
-    "test:e2e:staging": "node scripts/e2e-staging.mjs"
+    "test:e2e:staging": "node scripts/e2e-staging.mjs",
+    "test:staging-guard": "node --test tests/stagingGuard.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",

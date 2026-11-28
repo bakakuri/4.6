@@ -133,6 +133,7 @@ check('Remaining legacy learning pages have scoped visual polish',
  read('src/screens/SettingsScreen.jsx').includes('lm36-polish')&&
  authApp.includes('linguamaster3-36.css'))
 
+check('Staging safety is tested without any external requests',existsSync(join(root,'tests/stagingGuard.test.mjs')))
 for(const item of report)console.log((item.pass?'PASS':'FAIL')+'  '+item.name)
 if(broken.length)console.error('Broken imports:\n'+broken.join('\n'))
 console.log('\nAudit: '+(report.length-failed)+'/'+report.length+' checks passed')
