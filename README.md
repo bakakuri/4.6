@@ -219,3 +219,49 @@ LinguaMaster აქტიურად ვითარდება და მი�
 <p align="center">
   Made with ❤️ and a slightly unreasonable amount of code for learning languages.
 </p>
+
+
+## 🌟 LinguaMaster 3.0 — განახლება (2026-11-28)
+
+მიმდინარე დიზაინი იყენებს Responsive Desktop/Tablet/Mobile ნავიგაციას, ახალ Dashboard-ს,
+გადაბრუნებად ფლეშქარდებს, ორპანელიან ლექსიკონს, სასწავლო გზას და ერთიან ვიზუალურ ჩარჩოს
+გრამატიკის, სავარჯიშოების, სოციალური და ადმინისტრაციული გვერდებისთვის.
+
+**Deployment:** https://ucxouri.vercel.app
+
+### Environment და Supabase
+
+რეალური ანგარიშის მონაცემთა ბაზა: Fullstack / 4.6
+\`bxnuxahaowecewtmstju\` (Supabase Project ID).
+
+- ლოკალურად შექმენი \`.env\` ფაილი \`.env.example\`-ის მიხედვით.
+- ჩასვი **Supabase publishable key** (\`sb_publishable_...\`); არასოდეს გამოიყენო
+  \`service_role\` / secret API key Frontend-ში.
+- Vercel-ში Environment Variables: \`VITE_SUPABASE_URL\`, \`VITE_SUPABASE_ANON_KEY\`.
+- ორივე მნიშვნელობა დასვი Production/Preview/Development გარემოებისთვის.
+- \`.env\` ფაილი **არ უნდა დაიკომიტოს GitHub-ზე**.
+- ძველი username-ის შესვლა კვლავ იყენებს \`username@lm.app\`-ს. ახალი ანგარიშებისთვის
+  საჭიროა რეალური ელფოსტა, რათა შესაძლებელი იყოს ანგარიშის დადასტურება და აღდგენა.
+
+### შემოწმება
+
+\`\`\`bash
+npm install
+npm run build
+npm run dev
+\`\`\`
+
+### Backend უსაფრთხოება
+
+Supabase-ში დამატებულია \`linguamaster_3_secure_roles_and_functions\` და
+\`linguamaster_3_course_content_access_policies\` მიგრაციები, რომლებიც
+ზღუდავენ ადმინისტრატორის როლის თვითმინიჭებას, პრივილეგირებულ RPC წვდომას
+და სასწავლო კონტენტის ცხრილებზე ჩართავენ RLS პოლიტიკებს.
+
+### მიმდინარე შეზღუდვები
+
+- ძველი ქვეგვერდების ბიზნესლოგიკა შენარჩუნებულია და ეტაპობრივად მუშავდება ახალი სტილებით;
+  ეს ჯერ არ არის მაკეტების პიქსელ-იდენთური 3D ვერსია.
+- Supabase Security Advisor-ის ბოლო გაფრთხილება: Leaked Password Protection გამორთულია.
+- Build წარმატება არ წარმოადგენს რეალური მომხმარებლით End-to-End ტესტის გარანტიას.
+- სოციალური თამაშების ქულების ანტი-ჩითის სრული server-side ვალიდაცია მომავალ სამუშაოდ რჩება.
