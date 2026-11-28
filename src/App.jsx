@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, lazy } from 'react'
 import { ThemeProvider, useTheme } from './lib/ThemeContext.jsx'
 import { supabase } from './lib/supabase.js'
 import { getProfile, updateProfile, bumpSession, bumpActivity } from './utils/db.js'
@@ -14,22 +14,22 @@ import './styles/linguamaster3-compat.css'
 import './styles/linguamaster3-features.css'
 import './styles/linguamaster3-31.css'
 import './styles/linguamaster3-qa.css'
-import HomeScreenV3 from './screens/HomeScreenV3.jsx'
-import LearningPathScreen from './screens/LearningPathScreen.jsx'
-import FlashcardScreenV3 from './screens/FlashcardScreenV3.jsx'
-import GrammarScreen     from './screens/GrammarScreen.jsx'
-import DictionaryScreenV3 from './screens/DictionaryScreenV3.jsx'
-import ExercisesScreen   from './screens/ExercisesScreen.jsx'
-import ProfileScreen     from './screens/ProfileScreen.jsx'
-import SettingsScreen    from './screens/SettingsScreen.jsx'
-import ChatScreen        from './screens/ChatScreen.jsx'
-import AdminControlCenterStable from './screens/AdminControlCenterStable.jsx'
-import LearnedWordsScreen from './screens/LearnedWordsScreen.jsx'
-import DuelScreen        from './screens/DuelScreen.jsx'
-import FriendsScreen     from './screens/FriendsScreen.jsx'
-import CustomWordsScreen    from './screens/CustomWordsScreen.jsx'
-import PracticeQueueScreen from './screens/PracticeQueueScreen.jsx'
-
+import './styles/linguamaster3-reliability.css'
+const HomeScreenV3 = lazy(() => import('./screens/HomeScreenV3.jsx'))
+const LearningPathScreen = lazy(() => import('./screens/LearningPathScreen.jsx'))
+const FlashcardScreenV3 = lazy(() => import('./screens/FlashcardScreenV3.jsx'))
+const GrammarScreen = lazy(() => import('./screens/GrammarScreen.jsx'))
+const DictionaryScreenV3 = lazy(() => import('./screens/DictionaryScreenV3.jsx'))
+const ExercisesScreen = lazy(() => import('./screens/ExercisesScreen.jsx'))
+const ProfileScreen = lazy(() => import('./screens/ProfileScreen.jsx'))
+const SettingsScreen = lazy(() => import('./screens/SettingsScreen.jsx'))
+const ChatScreen = lazy(() => import('./screens/ChatScreen.jsx'))
+const AdminControlCenterStable = lazy(() => import('./screens/AdminControlCenterStable.jsx'))
+const LearnedWordsScreen = lazy(() => import('./screens/LearnedWordsScreen.jsx'))
+const DuelScreen = lazy(() => import('./screens/DuelScreen.jsx'))
+const FriendsScreen = lazy(() => import('./screens/FriendsScreen.jsx'))
+const CustomWordsScreen = lazy(() => import('./screens/CustomWordsScreen.jsx'))
+const PracticeQueueScreen = lazy(() => import('./screens/PracticeQueueScreen.jsx'))
 function Inner() {
   const { C } = useTheme()
   const [session,     setSession]     = useState(undefined)

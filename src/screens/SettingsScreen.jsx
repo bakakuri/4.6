@@ -20,78 +20,120 @@ export default function SettingsScreen({ user, lang, onLangChange, onLogout, onN
   const [notifPerm, setNotifPerm] = useState(typeof Notification !== 'undefined' ? Notification.permission : 'default')
   const [exporting, setExporting] = useState(false)
   const [notifEnabled, setNotifEnabled] = useState(Boolean(user?.notif_enabled))
+  const [error, setError] = useState('')
+  const [savingPreference, setSavingPreference] = useState(false)
 
   useEffect(() => {
     setNotifEnabled(Boolean(user?.notif_enabled))
   }, [user?.notif_enabled])
 
   const applyFont = async (id) => {
-    setFontSize(id)
-    if (user?.id) {
-      await updateUserSettings(user.id, { font_size: id })
-      onProfileChange?.({ font_size: id })
-    }
+    if (savingPreference) return
+    const previous = fontSize
+    setSavingPreference(true); setError(''); setFontSize(id)
+    try {
+      if (user?.id) {
+        await updateUserSettings(user.id, { font_size: id })
+        onProfileChange?.({ font_size: id })
+      }
+    } catch (e) {
+      console.error('applyFont', e); setFontSize(previous)
+      setError('ტექსტის ზომა ვერ შენახა. სცადე ხელახლა.')
+    } finally { setSavingPreference(false) }
   }
 
   const toggleTheme = async () => {
-    toggle()
-    if (user?.id) {
-      const nextMode = isDark ? 'light' : 'dark'
-      await updateUserSettings(user.id, { theme_mode: nextMode })
-      onProfileChange?.({ theme_mode: nextMode })
-    }
+    if (savingPreference) return
+    setSavingPreference(true); setError(''); toggle()
+    try {
+      if (user?.id) {
+        const nextMode = isDark ? 'light' : 'dark'
+        await updateUserSettings(user.id, { theme_mode: nextMode })
+        onProfileChange?.({ theme_mode: nextMode })
+      }
+    } catch (e) {
+      console.error('toggleTheme', e); toggle()
+      setError('თემის შენახვა ვერ მოხერხდა. სცადე ხელახლა.')
+    } finally { setSavingPreference(false) }
   }
 
   const requestNotif = async () => {
     if (!('Notification' in window) || !user?.id) return
-    const perm = await Notification.requestPermission()
-    setNotifPerm(perm)
-    const enabled = perm === 'granted'
-    setNotifEnabled(enabled)
-    await updateUserSettings(user.id, { notif_enabled: enabled })
-    onProfileChange?.({ notif_enabled: enabled })
-    if (enabled) {
-      new Notification('LinguaMaster', {
-        body: 'შეტყობინებები ჩართულია! ყოველდღიური სწავლისთვის გახდები შეხსენება.',
-        icon: '/icon.svg',
-      })
+    setError('')
+    try {
+      const perm = await Notification.requestPermission()
+      setNotifPerm(perm)
+      const enabled = perm === 'granted'
+      await updateUserSettings(user.id, { notif_enabled: enabled })
+      setNotifEnabled(enabled)
+      onProfileChange?.({ notif_enabled: enabled })
+    } catch (e) {
+      console.error('requestNotif', e)
+      setError('შეტყობინებების პარამეტრი ვერ შენახა. სცადე ხელახლა.')
     }
   }
 
   const exportCSV = async () => {
-    setExporting(true)
-    const progress = await getProgress(user.id, lang)
-    const words = allWords(lang).filter(w => (progress[w.id]?.mastery || 0) >= 100)
-    const bom = '\uFEFF'
-    const header = 'სიტყვა,თარგმანი,IPA,კატეგორია,დონე,მასტერი'
-    const rows = words.map(w => `"${w.w}","${w.t}","${w.ph}","${w.cat}","${w.id.match(/[A-Z]\d/)?.[0] || ''}","${progress[w.id]?.mastery || 0}"`)
-    const csv = bom + [header, ...rows].join('\n')
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url; a.download = `linguamaster-${lang}-${new Date().toISOString().slice(0, 10)}.csv`
-    a.click(); URL.revokeObjectURL(url)
-    setExporting(false)
+    if (exporting) return
+    setExporting(true); setError('')
+    try {
+      const progress = await getProgress(user.id, lang, true)
+      const words = allWords(lang).filter(w => (progress[w.id]?.mastery || 0) >= 100)
+      const cell = value => {
+        const text = String(value ?? '')
+        const safe = ['=', '+', '@', '-'].includes(text.trimStart().charAt(0)) ? "'" + text : text
+        return '"' + safe.replace(/"/g, '""') + '"'
+      }
+      const rows = words.map(w => [
+        w.w, w.t, w.ph, w.cat,
+        w.id.match(/[A-Z][0-9]/)?.[0] || '',
+        progress[w.id]?.mastery || 0,
+      ].map(cell).join(','))
+      const csv = String.fromCharCode(0xFEFF) + ['სიტყვა,თარგმანი,IPA,კატეგორია,დონე,მასტერი', ...rows].join(String.fromCharCode(10))
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `linguamaster-${lang}-${new Date().toISOString().slice(0, 10)}.csv`
+      document.body.append(a); a.click(); a.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 2000)
+    } catch (e) {
+      console.error('exportCSV', e)
+      setError('CSV ექსპორტი ვერ შესრულდა. გადაამოწმე კავშირი და სცადე ხელახლა.')
+    } finally { setExporting(false) }
   }
 
   const clearData = async () => {
-    setBusy(true)
-    await supabase.from('word_progress').delete().eq('user_id', user.id)
-    await supabase.from('profiles').update({ sessions: 0, streak: 0, chat_correct: 0, chat_total: 0, xp: 0, achievements: [], last_active: null }).eq('id', user.id)
-    await supabase.from('activity').delete().eq('user_id', user.id)
-    setConfirm(false); setDone(true); setBusy(false)
-    setTimeout(() => setDone(false), 2500)
+    if (!confirm || busy) return
+    setBusy(true); setError('')
+    try {
+      for (const query of [
+        () => supabase.from('word_progress').delete().eq('user_id', user.id),
+        () => supabase.from('profiles').update({ sessions: 0, streak: 0, chat_correct: 0, chat_total: 0, xp: 0, achievements: [], last_active: null }).eq('id', user.id),
+        () => supabase.from('activity').delete().eq('user_id', user.id),
+      ]) {
+        const { error: queryError } = await query()
+        if (queryError) throw queryError
+      }
+      setConfirm(false); setDone(true)
+      setTimeout(() => setDone(false), 2500)
+    } catch (e) {
+      console.error('clearData', e)
+      setError('გასუფთავება ბოლომდე ვერ შესრულდა; ნაწილი შესაძლოა წაშლილია. გადაამოწმე პროგრესი.')
+    } finally { setBusy(false) }
   }
 
   const NotifIcon = () => {
     if (notifPerm === 'granted' || notifEnabled) return <span style={{ color: C.g }}>✅ ჩართული</span>
     if (notifPerm === 'denied') return <span style={{ color: C.r }}>🚫 დაბლოკილი</span>
-    return <span style={{ color: C.a, cursor: 'pointer' }} onClick={requestNotif}>📲 ჩართვა</span>
+    return <button type="button" style={{ color: C.a, cursor: 'pointer', border: '1px solid ' + C.bdL, background: C.card3, borderRadius: 9, padding: 9 }} onClick={requestNotif}>📲 ჩართვა</button>
   }
 
   return (
     <div className="page-enter" style={{ padding: '16px 16px 24px', fontFamily: "'Inter',system-ui,sans-serif" }}>
-      <div style={{ color: C.t, fontWeight: 800, fontSize: 22, marginBottom: 20 }}>⚙️ პარამეტრები</div>
+      <div className="lm-settings-intro"><h2>⚙️ პარამეტრები</h2><p>მართე შენი ანგარიში, სწავლა და გარეგნობა.</p></div>
+      {error && <div className="lm-settings-error" role="alert">{error}</div>}
+      <div className="lm-settings-grid">
 
       <div style={{ ...gls({ padding: 16 }), marginBottom: 12 }}>
         <div style={{ color: C.t, fontWeight: 700, fontSize: 14, marginBottom: 12 }}>👤 ანგარიში</div>
@@ -110,13 +152,13 @@ export default function SettingsScreen({ user, lang, onLangChange, onLogout, onN
       <div style={{ ...gls({ padding: 16 }), marginBottom: 12 }}>
         <div style={{ color: C.t, fontWeight: 700, fontSize: 14, marginBottom: 12 }}>🎨 გარეგნობა</div>
         <div style={{ display: 'grid', gap: 8 }}>
-          <button onClick={toggleTheme} className="tap" style={{ width: '100%', padding: '12px 14px', background: C.card3, border: '1px solid ' + C.bdL, borderRadius: 10, cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontFamily: 'inherit' }}>
-            <span style={{ color: C.t, fontWeight: 600, fontSize: 14 }}>Theme mode</span>
-            <span style={{ color: C.ts, fontSize: 12 }}>{isDark ? 'Dark' : 'Light'}</span>
+          <button onClick={toggleTheme} disabled={savingPreference} className="tap" style={{ width: '100%', padding: '12px 14px', background: C.card3, border: '1px solid ' + C.bdL, borderRadius: 10, cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontFamily: 'inherit' }}>
+            <span style={{ color: C.t, fontWeight: 600, fontSize: 14 }}>თემის რეჟიმი</span>
+            <span style={{ color: C.ts, fontSize: 12 }}>{isDark ? 'მუქი' : 'ღია'}</span>
           </button>
           <div style={{ display: 'flex', gap: 6 }}>
             {FONT_SIZES.map(f => (
-              <button key={f.id} onClick={() => applyFont(f.id)} className="tap" style={{ flex: 1, padding: '9px 4px', background: fontSize === f.id ? C.a : C.card3, border: '1px solid ' + (fontSize === f.id ? C.a : C.bdL), borderRadius: 10, color: fontSize === f.id ? '#fff' : C.ts, fontSize: 11, fontWeight: fontSize === f.id ? 700 : 400, cursor: 'pointer', fontFamily: 'inherit' }}>
+              <button key={f.id} onClick={() => applyFont(f.id)} disabled={savingPreference} className="tap" style={{ flex: 1, padding: '9px 4px', background: fontSize === f.id ? C.a : C.card3, border: '1px solid ' + (fontSize === f.id ? C.a : C.bdL), borderRadius: 10, color: fontSize === f.id ? '#fff' : C.ts, fontSize: 11, fontWeight: fontSize === f.id ? 700 : 400, cursor: 'pointer', fontFamily: 'inherit' }}>
                 {f.label}
               </button>
             ))}
@@ -129,7 +171,7 @@ export default function SettingsScreen({ user, lang, onLangChange, onLogout, onN
         <div style={{ color: C.t, fontWeight: 700, fontSize: 14, marginBottom: 12 }}>🔔 შეტყობინებები</div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
-            <div style={{ color: C.t, fontSize: 13 }}>Push Notifications</div>
+            <div style={{ color: C.t, fontSize: 13 }}>ბრაუზერის შეტყობინებები</div>
             <div style={{ color: C.ts, fontSize: 11, marginTop: 2 }}>&quot;დღეს ჯერ არ გისწავლია!&quot;</div>
           </div>
           <NotifIcon />
@@ -151,14 +193,15 @@ export default function SettingsScreen({ user, lang, onLangChange, onLogout, onN
         <button onClick={() => onNav('customWords')} className="tap" style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, background: C.card3, border: '1px solid ' + C.bdL, borderRadius: 12, padding: '13px 14px', cursor: 'pointer', fontFamily: 'inherit' }}>
           <span style={{ fontSize: 20 }}>📝</span>
           <div style={{ textAlign: 'left' }}>
-            <div style={{ color: C.t, fontWeight: 600, fontSize: 14 }}>Custom სიტყვები</div>
+            <div style={{ color: C.t, fontWeight: 600, fontSize: 14 }}>ჩემი სიტყვები</div>
             <div style={{ color: C.ts, fontSize: 11 }}>შენი საკუთარი სიტყვების სია</div>
           </div>
           <span style={{ marginLeft: 'auto', color: C.a }}>›</span>
         </button>
       </div>
 
-      <div style={{ ...gls({ padding: 16 }), marginBottom: 12, border: '1px solid ' + C.r + '44' }}>
+      </div>
+      <div className="lm-settings-danger" style={{ ...gls({ padding: 16 }), marginBottom: 12, border: '1px solid ' + C.r + '44' }}>
         <div style={{ color: C.r, fontWeight: 700, fontSize: 14, marginBottom: 12 }}>⚠️ საფრთხის ზონა</div>
         {done && <div style={{ background: C.g + '22', border: '1px solid ' + C.g + '44', borderRadius: 10, padding: '10px 14px', marginBottom: 10, color: C.g, fontSize: 14, textAlign: 'center' }}>✅ პროგრესი გაიწმინდა!</div>}
         {!confirm ? <button onClick={() => setConfirm(true)} style={{ width: '100%', padding: '13px 0', background: C.r + '22', border: '1px solid ' + C.r + '55', borderRadius: 12, color: C.r, fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>🗑️ პროგრესის წაშლა</button> : <div><div style={{ color: C.ts, fontSize: 13, marginBottom: 6, textAlign: 'center', fontWeight: 700 }}>დარწმუნებული ხარ?</div><div style={{ color: C.ts, fontSize: 12, marginBottom: 12, textAlign: 'center', lineHeight: 1.6 }}>წაიშლება ნასწავლი სიტყვები, XP, Level, Streak, მიღწევები — ყველაფერი!</div><div style={{ display: 'flex', gap: 8 }}><button onClick={() => setConfirm(false)} style={{ flex: 1, padding: '12px 0', background: C.card3, border: '1px solid ' + C.bdL, borderRadius: 10, color: C.ts, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' }}>გაუქმება</button><button onClick={clearData} disabled={busy} style={{ flex: 1, padding: '12px 0', background: C.r, border: 'none', borderRadius: 10, color: '#fff', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>{busy ? '...' : 'წაშლა ✓'}</button></div></div>}

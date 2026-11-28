@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
+import PageErrorBoundary from './PageErrorBoundary.jsx'
 import { useTheme } from '../lib/ThemeContext.jsx'
 import { LANG } from '../theme.js'
 
@@ -82,7 +83,13 @@ export default function LinguaShell({ page, onNav, user, lang, children, onChang
             <button className="lm-avatar lm-avatar-button" onClick={() => go('profile')} aria-label="ჩემი პროფილი">{(user?.username || 'U').slice(0,1).toUpperCase()}</button>
           </div>
         </header>
-        <main id="main-content" className="lm-content" key={page}>{children}</main>
+        <main id="main-content" className="lm-content" key={page}>
+          <PageErrorBoundary onHome={() => go('home')}>
+            <Suspense fallback={<div className="lm-route-loading" role="status"><span aria-hidden="true">📚</span> გვერდი იტვირთება…</div>}>
+              {children}
+            </Suspense>
+          </PageErrorBoundary>
+        </main>
         <footer className="lm-footer">LinguaMaster 3.1 · ისწავლე შენი ტემპით 💜</footer>
       </div>
       <nav className="lm-bottom-nav" aria-label="მობილური ნავიგაცია">

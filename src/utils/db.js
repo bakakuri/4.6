@@ -10,15 +10,15 @@ const weekStart = () => {
 const today = () => new Date().toISOString().slice(0, 10)
 const yesterday = () => new Date(Date.now() - 86400000).toISOString().slice(0, 10)
 
-export const getProgress = async (userId, lang) => {
+export const getProgress = async (userId, lang, strict = false) => {
   const { data, error } = await supabase.from('word_progress').select('word_id,mastery,updated_at').eq('user_id', userId).eq('lang', lang)
-  if (error) { console.error(error); return {} }
+  if (error) { if (strict) throw error; console.error(error); return {} }
   return Object.fromEntries((data || []).map(r => [r.word_id, { mastery: r.mastery, ts: new Date(r.updated_at).getTime() }]))
 }
 
 export const saveProgress = async (userId, lang, wordId, mastery) => {
   const { error } = await supabase.from('word_progress').upsert({ user_id: userId, lang, word_id: wordId, mastery, updated_at: new Date().toISOString() }, { onConflict: 'user_id,word_id,lang' })
-  if (error) console.error(error)
+  if (error) throw error
 }
 
 export const nextCardFromProgress = (progMap, lang, allowedIds = null) => {
@@ -113,7 +113,7 @@ export const getProfile = async (userId) => {
 }
 export const updateProfile = async (userId, updates) => {
   const { error } = await supabase.from('profiles').update(updates).eq('id', userId)
-  if (error) console.error(error)
+  if (error) throw error
 }
 
 export const getUserSettings = async (userId) => {
@@ -130,7 +130,7 @@ export const updateUserSettings = async (userId, updates) => {
   if (typeof updates?.daily_grammar_target === 'number') allowed.daily_grammar_target = updates.daily_grammar_target
   if (!Object.keys(allowed).length) return
   const { error } = await supabase.from('profiles').update(allowed).eq('id', userId)
-  if (error) console.error(error)
+  if (error) throw error
 }
 
 export const bumpSession = async (userId) => {
@@ -174,12 +174,12 @@ export const addXP = awardXP
 
 export const addToPracticeQueue = async (userId, lang, wordId) => {
   const { error } = await supabase.from('practice_queue').upsert({ user_id: userId, lang, word_id: wordId }, { onConflict: 'user_id,lang,word_id' })
-  if (error) console.error('addToPracticeQueue', error)
+  if (error) throw error
 }
 
 export const removeFromPracticeQueue = async (userId, lang, wordId) => {
   const { error } = await supabase.from('practice_queue').delete().eq('user_id', userId).eq('lang', lang).eq('word_id', wordId)
-  if (error) console.error('removeFromPracticeQueue', error)
+  if (error) throw error
 }
 
 export const getPracticeQueueItems = async (userId, lang, limit = 50) => {
@@ -282,15 +282,15 @@ export const getSiteStats = async () => {
 async function adminAudit(adminId, action, entityType = null, entityId = null, details = {}) {
   try { await supabase.from('admin_audit_log').insert({ admin_id: adminId, action, entity_type: entityType, entity_id: entityId, details }) } catch (error) { console.error('adminAudit', error) }
 }
-export const adminSetXP = async (userId, xp, adminId = null) => { const value = Number(xp); const { error } = await supabase.from('profiles').update({ xp: Number.isFinite(value) ? value : 0 }).eq('id', userId); if (!error) await adminAudit(adminId, 'set_xp', 'profile', userId, { xp: value }); if (error) console.error(error) }
-export const adminSetStreak = async (userId, streak, adminId = null) => { const value = Number(streak); const { error } = await supabase.from('profiles').update({ streak: Number.isFinite(value) ? value : 0 }).eq('id', userId); if (!error) await adminAudit(adminId, 'set_streak', 'profile', userId, { streak: value }); if (error) console.error(error) }
-export const adminToggleAdmin = async (userId, makeAdmin, adminId = null) => { const { error } = await supabase.from('profiles').update({ is_admin: Boolean(makeAdmin) }).eq('id', userId); if (!error) await adminAudit(adminId, makeAdmin ? 'grant_admin' : 'revoke_admin', 'profile', userId); if (error) console.error(error) }
-export const adminToggleBlock = async (userId, blocked, adminId = null) => { const { error } = await supabase.from('profiles').update({ chat_blocked: Boolean(blocked) }).eq('id', userId); if (!error) await adminAudit(adminId, blocked ? 'block_user' : 'unblock_user', 'profile', userId); if (error) console.error(error) }
-export const adminDeleteMessage = async (messageId, adminId = null) => { const { error } = await supabase.from('chat_messages').delete().eq('id', messageId); if (!error) await adminAudit(adminId, 'delete_message', 'chat_message', messageId); if (error) console.error(error) }
-export const adminDeleteUserMessages = async (userId, adminId = null) => { const { error } = await supabase.from('chat_messages').delete().eq('user_id', userId); if (!error) await adminAudit(adminId, 'delete_user_messages', 'profile', userId); if (error) console.error(error) }
-export const adminBroadcast = async (text, username = 'Admin', adminId = null) => { const { error } = await supabase.from('chat_messages').insert({ user_id: null, username, text, is_bot: true }); if (!error) await adminAudit(adminId, 'broadcast', 'system', 'chat_messages', { text }); if (error) console.error(error) }
-export const adminSetSiteSetting = async (key, value, adminId = null) => { const { error } = await supabase.from('site_settings').upsert({ key, value, updated_by: adminId, updated_at: new Date().toISOString() }); if (!error) await adminAudit(adminId, 'set_site_setting', 'site_setting', key, { value }); if (error) console.error(error) }
-export const adminSetContentOverride = async ({ entityType, entityId, action, payload = {}, reason = '', adminId = null }) => { const { error } = await supabase.from('content_overrides').insert({ entity_type: entityType, entity_id: entityId, action, payload, reason, created_by: adminId }); if (!error) await adminAudit(adminId, action, entityType, entityId, { reason, payload }); if (error) console.error(error) }
+export const adminSetXP = async (userId, xp, adminId = null) => { const value = Number(xp); const { error } = await supabase.from('profiles').update({ xp: Number.isFinite(value) ? value : 0 }).eq('id', userId); if (!error) await adminAudit(adminId, 'set_xp', 'profile', userId, { xp: value }); if (error) throw error }
+export const adminSetStreak = async (userId, streak, adminId = null) => { const value = Number(streak); const { error } = await supabase.from('profiles').update({ streak: Number.isFinite(value) ? value : 0 }).eq('id', userId); if (!error) await adminAudit(adminId, 'set_streak', 'profile', userId, { streak: value }); if (error) throw error }
+export const adminToggleAdmin = async (userId, makeAdmin, adminId = null) => { const { error } = await supabase.from('profiles').update({ is_admin: Boolean(makeAdmin) }).eq('id', userId); if (!error) await adminAudit(adminId, makeAdmin ? 'grant_admin' : 'revoke_admin', 'profile', userId); if (error) throw error }
+export const adminToggleBlock = async (userId, blocked, adminId = null) => { const { error } = await supabase.from('profiles').update({ chat_blocked: Boolean(blocked) }).eq('id', userId); if (!error) await adminAudit(adminId, blocked ? 'block_user' : 'unblock_user', 'profile', userId); if (error) throw error }
+export const adminDeleteMessage = async (messageId, adminId = null) => { const { error } = await supabase.from('chat_messages').delete().eq('id', messageId); if (!error) await adminAudit(adminId, 'delete_message', 'chat_message', messageId); if (error) throw error }
+export const adminDeleteUserMessages = async (userId, adminId = null) => { const { error } = await supabase.from('chat_messages').delete().eq('user_id', userId); if (!error) await adminAudit(adminId, 'delete_user_messages', 'profile', userId); if (error) throw error }
+export const adminBroadcast = async (text, username = 'Admin', adminId = null) => { const { error } = await supabase.from('chat_messages').insert({ user_id: null, username, text, is_bot: true }); if (!error) await adminAudit(adminId, 'broadcast', 'system', 'chat_messages', { text }); if (error) throw error }
+export const adminSetSiteSetting = async (key, value, adminId = null) => { const { error } = await supabase.from('site_settings').upsert({ key, value, updated_by: adminId, updated_at: new Date().toISOString() }); if (!error) await adminAudit(adminId, 'set_site_setting', 'site_setting', key, { value }); if (error) throw error }
+export const adminSetContentOverride = async ({ entityType, entityId, action, payload = {}, reason = '', adminId = null }) => { const { error } = await supabase.from('content_overrides').insert({ entity_type: entityType, entity_id: entityId, action, payload, reason, created_by: adminId }); if (!error) await adminAudit(adminId, action, entityType, entityId, { reason, payload }); if (error) throw error }
 
 export const getDmUsers = async (myId) => {
   const { data: profiles } = await supabase.from('profiles').select('id,username,photo_url').neq('id', myId)

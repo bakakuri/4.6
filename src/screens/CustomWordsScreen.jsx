@@ -10,11 +10,18 @@ export default function CustomWordsScreen({ user, lang, onBack }) {
   const [loading,setLoading]= useState(true)
   const [adding, setAdding] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [deleting, setDeleting] = useState(null)
   const [form,   setForm]   = useState({ word:'', translation:'', phonetic:'', example:'' })
   const [error,  setError]  = useState('')
 
   useEffect(() => {
-    getCustomWords(user.id, lang).then(w => { setWords(w); setLoading(false) })
+    let active = true
+    setLoading(true); setError('')
+    getCustomWords(user.id, lang)
+      .then(w => { if (active) setWords(w) })
+      .catch(e => { if (active) { console.error('getCustomWords', e); setError('სიტყვების ჩატვირთვა ვერ მოხერხდა.') } })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
   }, [user.id, lang])
 
   const save = async () => {
@@ -27,13 +34,20 @@ export default function CustomWordsScreen({ user, lang, onBack }) {
       setWords(prev => [w, ...prev])
       setForm({ word:'', translation:'', phonetic:'', example:'' })
       setAdding(false)
-    } catch { setError('შეცდომა') }
+    } catch { setError('სიტყვა ვერ შენახა. შეამოწმე კავშირი და სცადე ხელახლა.') }
     setSaving(false)
   }
 
   const del = async (id) => {
-    await deleteCustomWord(id)
-    setWords(prev => prev.filter(w => w.id !== id))
+    if (deleting !== null) return
+    setError(''); setDeleting(id)
+    try {
+      await deleteCustomWord(id)
+      setWords(prev => prev.filter(w => w.id !== id))
+    } catch (e) {
+      console.error('deleteCustomWord', e)
+      setError('სიტყვის წაშლა ვერ შესრულდა. სცადე ხელახლა.')
+    } finally { setDeleting(null) }
   }
 
   const Field = ({ label, field, placeholder }) => (
@@ -54,11 +68,12 @@ export default function CustomWordsScreen({ user, lang, onBack }) {
           <span>←</span>
         </button>
         <div>
-          <div style={{ color:C.t, fontWeight:800, fontSize:18 }}>📝 Custom სიტყვები</div>
+          <div style={{ color:C.t, fontWeight:800, fontSize:18 }}>📝 ჩემი სიტყვები</div>
           <div style={{ color:C.ts, fontSize:11 }}>{lc.flag} {lc.name} · {words.length} სიტყვა</div>
         </div>
       </div>
 
+      {error && !adding && <div role="alert" className="lm-settings-error">{error}</div>}
       {!adding && (
         <button onClick={()=>setAdding(true)} className="tap"
           style={{ width:'100%', background:'linear-gradient(135deg,'+C.a+','+C.p+')',
@@ -75,7 +90,7 @@ export default function CustomWordsScreen({ user, lang, onBack }) {
           <Field label="ქართული *"              field="translation" placeholder="მაგ: ძაღლი" />
           <Field label="IPA (არჩ.)"             field="phonetic"    placeholder="მაგ: /hʊnt/" />
           <Field label="მაგალითი (არჩ.)"        field="example"     placeholder="მაგ: Der Hund ist groß." />
-          {error && <div style={{ color:C.r, fontSize:12, marginBottom:8 }}>{error}</div>}
+          {error && <div role="alert" style={{ color:C.r, fontSize:12, marginBottom:8 }}>{error}</div>}
           <div style={{ display:'flex', gap:8 }}>
             <button onClick={()=>{setAdding(false);setError('');setForm({word:'',translation:'',phonetic:'',example:''})}}
               style={{ flex:1, background:C.card3, border:'1px solid '+C.bdL, borderRadius:10,
@@ -112,7 +127,7 @@ export default function CustomWordsScreen({ user, lang, onBack }) {
                   <div style={{ color:C.a, fontSize:13, fontWeight:600 }}>{w.translation}</div>
                   {w.example && <div style={{ color:C.ts, fontSize:11, marginTop:3, fontStyle:'italic' }}>{w.example}</div>}
                 </div>
-                <button onClick={()=>del(w.id)}
+                <button onClick={()=>del(w.id)} disabled={deleting !== null} aria-label="სიტყვის წაშლა"
                   style={{ background:'rgba(239,68,68,.15)', border:'1px solid rgba(239,68,68,.3)',
                     borderRadius:8, padding:'5px 9px', color:C.r, fontSize:13,
                     cursor:'pointer', fontFamily:'inherit', flexShrink:0 }}>
@@ -125,7 +140,7 @@ export default function CustomWordsScreen({ user, lang, onBack }) {
 
       {words.length > 0 && (
         <div style={{ textAlign:'center', color:C.ts, fontSize:11, marginTop:16 }}>
-          Custom სიტყვები ფლეშქარდებში და ვარჯიშში ავტომატურად ჩანს
+          პირადი სიტყვები ინახება შენს ანგარიშში. ფლეშქარდებში ავტომატური დამატება ჯერ არ არის ჩართული.
         </div>
       )}
     </div>

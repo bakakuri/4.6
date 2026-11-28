@@ -4,7 +4,7 @@ export async function getCustomWords(userId,lang) {
   const {data,error}=await supabase.from('custom_words')
     .select('*').eq('user_id',userId).eq('lang',lang)
     .order('created_at',{ascending:false})
-  if(error){console.error('getCustomWords',error);return []}
+  if(error)throw error
   return data||[]
 }
 export async function addCustomWord(userId,lang,word,translation,phonetic='',example='') {
