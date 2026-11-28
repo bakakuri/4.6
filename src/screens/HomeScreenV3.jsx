@@ -85,7 +85,7 @@ export default function HomeScreenV3({ user, lang, onNav }) {
         <section className="lm-card">
           <div className="lm-section-head"><h3>📈 შენი პროგრესი</h3><span className="lm-new-badge">{Math.round(percent)}%</span></div>
           <div className="lm-bar" role="progressbar" aria-label="ნასწავლი სიტყვების პროცენტი" aria-valuenow={Math.round(percent)} aria-valuemin="0" aria-valuemax="100"><span style={{width:percent+'%'}}/></div>
-          <div className="lm-section-head" style={{marginTop:13,marginBottom:0}}><span className="lm-subtitle">{stats?.learned ?? 0} / {stats?.total ?? all.length} სიტყვა</span><span className="lm-subtitle">⭐ Level {level?.level || level?.lvl || '1'}</span></div>
+          <div className="lm-section-head" style={{marginTop:13,marginBottom:0}}><span className="lm-subtitle">{stats?.learned ?? 0} / {stats?.total ?? all.length} სიტყვა</span><span className="lm-subtitle">⭐ Level {level?.lvl?.level || '1'}</span></div>
         </section>
         <section className="lm-card">
           <div className="lm-section-head"><h3>💬 დღის სიტყვა</h3><button className="lm-secondary-btn" onClick={()=>onNav('dictionary')}>ლექსიკონი →</button></div>
