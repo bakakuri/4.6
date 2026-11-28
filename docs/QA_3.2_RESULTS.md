@@ -37,4 +37,12 @@ Supabase: Fullstack 4.6 / bxnuxahaowecewtmstju
 - Browser QA იყო იმიტირებული ანგარიშებით; არ შესრულებულა რეალური ორი ანგარიშის ორმხრივი Live დუელი და რეგისტრაცია
 - Supabase Leaked Password Protection ჯერ გამორთულია
 - რეალური მომხმარებლებისა და სასწავლო პროგრესის ჩანაწერები არ წაშლილა
-- Production-ში ახალი RPC-ის გამოყენების შემდეგ ცალკე მიგრაციით უნდა გაუქმდეს client-ის პირდაპირი UPDATE უფლება \`duels\` ცხრილზე
+- Production-ის განახლების შემდეგ პირდაპირი `duels` UPDATE/DELETE/TRUNCATE უფლებები გაუქმდა `anon` და `authenticated` როლებისთვის; საჯარო RPC ახლა არის `SECURITY INVOKER` კონტროლირებადი wrapper შიდა `private` სქემის ფუნქციაზე.
+
+## Production-ის საბოლოო მდგომარეობა
+
+- Vercel Production: `dpl_3ko2J7tdNF21RV3H38DpHfiQokWR`, READY, საჯარო მისამართი `ucxouri.vercel.app`.
+- Supabase: ავთენტიფიცირებულებს დაუტოვდათ მხოლოდ დუელის SELECT და INSERT. ახალი RPC-ები იძახება `authenticated` როლით, ძველი პრივილეგირებული RPC მიუწვდომელია.
+- ძველი ოთხივე დუელის ჩანაწერი შენარჩუნებულია; აქტიური დუელები არ დაფიქსირებულა შემოწმებისას.
+- Supabase Security Advisor-ში დარჩა მხოლოდ `auth_leaked_password_protection` გაფრთხილება.
+- რეალური ორი ანგარიშით დუელის სრული E2E ჯერ არ ჩატარებულა; პასუხის სისწორე კვლავ მოწმდება კლიენტში, ამიტომ სრული ანტი-ჩითი არ არის მიღწეული.
