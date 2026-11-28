@@ -17,6 +17,17 @@ export async function getDuelById(duelId) {
   return data
 }
 
+/** Last finished match is read-only and owned by either current participant. */
+export async function getRecentCompletedDuel(userId) {
+  const { data, error } = await supabase.from('duels').select('*')
+    .or('challenger_id.eq.' + userId + ',opponent_id.eq.' + userId)
+    .eq('status', 'done')
+    .order('updated_at', { ascending: false })
+    .limit(1)
+  if (error) throw error
+  return data?.[0] ?? null
+}
+
 export async function createDuel(challengerId, opponentId, challengerName, opponentName, lang, words) {
   if (!challengerId || !opponentId || challengerId === opponentId) throw new Error('მოთამაშეები არასწორად არის მითითებული.')
   if (!Array.isArray(words) || words.length !== 10 || new Set(words).size !== words.length) {

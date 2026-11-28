@@ -35,7 +35,7 @@ const app=read('src/App.jsx'),html=read('index.html'),shell=read('src/components
 const source=read('src/utils/db.js'),auth=read('src/components/AuthScreen.jsx')
 check('All ten feature screens wired', (app.match(/<FeatureScreenV3 kind=/g)||[]).length===10)
 check('Feature screens receive authenticated user', (app.match(/user=\{user\} onNav=\{navigate\}>/g)||[]).length===10)
-check('Responsive nav and 3.1 branding',shell.includes("LinguaMaster 3.4")&&shell.includes('lm-bottom-nav'))
+check('Responsive nav and 3.1 branding',shell.includes("LinguaMaster 3.5")&&shell.includes('lm-bottom-nav'))
 check('Georgian document and accessible viewport',html.includes('lang="ka"')&&!html.includes('user-scalable=no'))
 check('No published default admin password hint',!auth.includes('admin123456'))
 check('Progress saving propagates errors',source.includes("if (error) throw error"))
@@ -98,6 +98,13 @@ check('Player connection indicator and refresh button available',
  app.includes('linguamaster3-34.css'))
 check('User-specific duel view and stale event guards exist',
  syncHelpers.includes('deriveDuelView')&&syncHelpers.includes('shouldApplyDuelUpdate'))
+
+
+check('3.5 visual and release branding',app.includes('linguamaster3-35.css')&&html.includes('LinguaMaster 3.5')&&auth.includes('>3.5</small>'))
+check('Completed match history is available in lobby',duelScreen.includes('getRecentCompletedDuel(user.id)')&&duelScreen.includes('lm-duel-last-result'))
+check('Network offline state is visible',duelScreen.includes("window.addEventListener('offline'")&&duelScreen.includes("connection === 'offline'"))
+check('Duels reject stale regressing scores',syncHelpers.includes('terminal.has(current.status)')&&syncHelpers.includes("key of ['ch_answered'"))
+check('Bundle budgets and CI regression gates exist',existsSync(join(root,'scripts/bundle-budget.mjs'))&&existsSync(join(root,'.github/workflows/verify.yml')))
 
 for(const item of report)console.log((item.pass?'PASS':'FAIL')+'  '+item.name)
 if(broken.length)console.error('Broken imports:\n'+broken.join('\n'))

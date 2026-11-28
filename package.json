@@ -1,11 +1,11 @@
 {
   "name": "linguamaster",
   "private": true,
-  "version": "3.4.0",
+  "version": "3.5.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run audit && npm run test:duels && vite build",
+    "build": "npm run audit && npm run test:duels && vite build && node scripts/bundle-budget.mjs",
     "preview": "vite preview",
     "audit": "node scripts/audit.mjs",
     "test:duels": "node --test tests/duelSync.test.mjs"

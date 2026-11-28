@@ -4,7 +4,7 @@ import { LANG } from '../theme.js'
 import { allWords } from '../data/words.js'
 import { supabase } from '../lib/supabase.js'
 import { getAllProfiles } from '../utils/db.js'
-import { createDuel, respondDuel, submitDuelAnswer, getActiveDuel, getDuelById } from '../utils/duels.js'
+import { createDuel, respondDuel, submitDuelAnswer, getActiveDuel, getDuelById, getRecentCompletedDuel } from '../utils/duels.js'
 import { deriveDuelView, shouldApplyDuelUpdate } from '../utils/duelSync.js'
 
 const TOTAL = 10
@@ -25,6 +25,7 @@ export default function DuelScreen({ user, lang, onBack }) {
   const [busy,     setBusy]    = useState(false)
   const [error,    setError]   = useState('')
   const [connection, setConnection] = useState('connecting')
+  const [lastCompleted, setLastCompleted] = useState(null)
   const [refreshing, setRefreshing] = useState(false)
   const currentRef = useRef(null)
   const aliveRef = useRef(true)
@@ -83,8 +84,13 @@ export default function DuelScreen({ user, lang, onBack }) {
         setQ(0); setMyScore(0)
       }
       if (loadLobby && !currentRef.current) {
-        const profiles = await getAllProfiles()
-        if (aliveRef.current) setUsers(profiles.filter(p => p.id !== user.id))
+        const [profiles, recent] = await Promise.all([
+          getAllProfiles(), getRecentCompletedDuel(user.id),
+        ])
+        if (aliveRef.current && !currentRef.current) {
+          setUsers(profiles.filter(p => p.id !== user.id))
+          setLastCompleted(recent)
+        }
       }
       if (aliveRef.current) setError('')
     } catch (e) {
@@ -125,11 +131,17 @@ export default function DuelScreen({ user, lang, onBack }) {
     const syncOnResume = () => {
       if (document.visibilityState === 'visible' && active) void refreshDuel()
     }
-    const syncOnReconnect = () => { if (active) void refreshDuel() }
+    const syncOnReconnect = () => {
+      if (!active) return
+      setConnection('reconnecting')
+      void refreshDuel()
+    }
+    const onOffline = () => { if (active) setConnection('offline') }
     document.addEventListener('visibilitychange', syncOnResume)
     window.addEventListener('online', syncOnReconnect)
+    window.addEventListener('offline', onOffline)
     const polling = window.setInterval(() => {
-      if (active && document.visibilityState === 'visible') void refreshDuel()
+      if (active && navigator.onLine && document.visibilityState === 'visible') void refreshDuel()
     }, 15000)
     return () => {
       active = false
@@ -138,6 +150,7 @@ export default function DuelScreen({ user, lang, onBack }) {
       window.clearTimeout(feedbackTimerRef.current)
       document.removeEventListener('visibilitychange', syncOnResume)
       window.removeEventListener('online', syncOnReconnect)
+      window.removeEventListener('offline', onOffline)
       void supabase.removeChannel(channel)
     }
   }, [user.id, applyServerDuel, refreshDuel])
@@ -175,7 +188,7 @@ export default function DuelScreen({ user, lang, onBack }) {
       applyServerDuel(d)
     } catch(e) {
       console.error('challenge', e)
-      setError('მოწვევა ვერ გაიგზავნა. შეამოწმე კავშირი ან სცადე სხვა მოწინააღმდეგე.')
+      setError('მოწვევა ვერ გაიგზავნა. შესაძლებელია რომელიმე მოთამაშე უკვე დუელშია ან მოწვევების ლიმიტი ამოიწურა.')
     } finally { setBusy(false) }
   }
 
@@ -228,7 +241,9 @@ export default function DuelScreen({ user, lang, onBack }) {
 
   const statusBar = (
     <div className="lm-duel-live" role="status" aria-live="polite">
-      <span>{connection === 'connected' ? '🟢 Live კავშირი' : '🟠 კავშირის აღდგენა · ავტომატური სინქრონიზაცია'}</span>
+      <span>{connection === 'connected' ? '🟢 Live კავშირი' :
+        connection === 'offline' ? '🔴 ინტერნეტი გათიშულია — სინქრონიზაცია შეჩერებულია' :
+        '🟠 კავშირის აღდგენა · ავტომატური სინქრონიზაცია'}</span>
       <button type="button" onClick={manualRefresh} disabled={refreshing}>{refreshing ? 'მიმდინარეობს…' : '↻ განახლება'}</button>
     </div>
   )
@@ -273,7 +288,7 @@ export default function DuelScreen({ user, lang, onBack }) {
             ))}
           </div>
 
-          <button onClick={() => { currentRef.current = null; setPhase('lobby'); setDuel(null); setQ(0); setMyScore(0)
+          <button onClick={() => { setLastCompleted(duel); currentRef.current = null; setPhase('lobby'); setDuel(null); setQ(0); setMyScore(0)
             getAllProfiles().then(ps => setUsers(ps.filter(p => p.id !== user.id))) }}
             style={{ background:`linear-gradient(135deg,${C.a},${C.p})`, border:'none',
               borderRadius:12, padding:'12px 28px', color:'#fff', fontWeight:700,
@@ -397,6 +412,18 @@ export default function DuelScreen({ user, lang, onBack }) {
       <button onClick={onBack} style={{ background:'none', border:'none', color:C.ts, cursor:'pointer',
         fontSize:13, marginBottom:16, padding:0 }}>← უკან</button>
       <div style={{ color:C.t, fontWeight:800, fontSize:20, marginBottom:12 }}>აირჩიე მოწინააღმდეგე</div>
+      {lastCompleted && (
+        <div className="lm-duel-last-result" role="region" aria-label="ბოლო დუელის შედეგი">
+          <strong>🏆 ბოლო დუელის შედეგი</strong>
+          <div>{lastCompleted.challenger_id === user.id ? lastCompleted.challenger_name : lastCompleted.opponent_name}
+            {' '} {lastCompleted.challenger_id === user.id ? lastCompleted.ch_score : lastCompleted.op_score}
+            {' : '}
+            {lastCompleted.challenger_id === user.id ? lastCompleted.op_score : lastCompleted.ch_score}
+            {' '} {lastCompleted.challenger_id === user.id ? lastCompleted.opponent_name : lastCompleted.challenger_name}
+          </div>
+          <small>{!lastCompleted.winner_id ? 'ფრე' : lastCompleted.winner_id === user.id ? 'შენ გაიმარჯვე!' : 'მოწინააღმდეგემ გაიმარჯვა'}</small>
+        </div>
+      )>
       {error && <p role="alert" style={{ color:C.r, fontSize:12, marginBottom:13 }}>{error}</p>}
       <div style={{ display:'grid', gap:10 }}>
         {users.map(u => (
