@@ -100,7 +100,7 @@ check('User-specific duel view and stale event guards exist',
  syncHelpers.includes('deriveDuelView')&&syncHelpers.includes('shouldApplyDuelUpdate'))
 
 
-check('3.5 visual and release branding',app.includes('linguamaster3-35.css')&&html.includes('LinguaMaster 3.5')&&auth.includes('>3.5</small>'))
+check('3.6 visual and release branding',app.includes('linguamaster3-36.css')&&html.includes('LinguaMaster 3.6')&&auth.includes('>3.6</small>'))
 check('Completed match history is available in lobby',duelScreen.includes('getRecentCompletedDuel(user.id)')&&duelScreen.includes('lm-duel-last-result'))
 check('Network offline state is visible',duelScreen.includes("window.addEventListener('offline'")&&duelScreen.includes("connection === 'offline'"))
 check('Duels reject stale regressing scores',syncHelpers.includes('terminal.has(current.status)')&&syncHelpers.includes("key of ['ch_answered'"))
