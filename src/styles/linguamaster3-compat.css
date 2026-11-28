@@ -1,0 +1,18 @@
+/* Compatibility layer for original interactive screens within LinguaMaster 3.0 shell */
+.lm-legacy{min-width:0}
+.lm-legacy .card-rise,.lm-legacy .page-enter{animation-duration:.35s}
+.lm-legacy .page-enter>div{max-width:100%}
+.lm-legacy button{touch-action:manipulation}
+.lm-legacy input,.lm-legacy textarea,.lm-legacy select{max-width:100%;min-width:0}
+.lm-legacy input:focus-visible,.lm-legacy textarea:focus-visible{border-color:#8f7de8!important;box-shadow:0 0 0 3px #8f7de822}
+.lm-legacy .card-rise:hover{box-shadow:0 10px 26px #7162cd1f}
+.lm-admin-host{border-radius:20px;overflow:hidden}
+.lm-chat-root{--lm-chat-top-h:120px;--lm-chat-input-h:72px}
+.lm-chat-top,.lm-chat-input,.lm-chat-messages{left:calc(245px + 34px)!important;right:34px!important;max-width:none!important;margin:0!important}
+.lm-chat-top{top:74px!important;box-shadow:0 7px 20px #6b61b412;background:var(--lm-surface)!important;border-radius:0 0 15px 15px}
+.lm-chat-input{bottom:0!important;background:var(--lm-surface)!important;border-radius:15px 15px 0 0}
+.lm-chat-messages{top:calc(74px + var(--lm-chat-top-h) + 2px)!important;bottom:var(--lm-chat-input-h)!important;padding-left:20px!important;padding-right:20px!important}
+.lm-chat-dm{bottom:0!important}
+@media(min-width:851px) and (max-width:1180px){.lm-chat-top,.lm-chat-input,.lm-chat-messages{left:calc(217px + 18px)!important;right:18px!important}}
+@media(max-width:850px){.lm-chat-top,.lm-chat-input,.lm-chat-messages{left:0!important;right:0!important}.lm-chat-top{top:62px!important;border-radius:0}.lm-chat-input{bottom:70px!important;border-radius:0}.lm-chat-messages{top:calc(62px + var(--lm-chat-top-h) + 2px)!important;bottom:calc(70px + var(--lm-chat-input-h))!important}.lm-chat-dm{bottom:70px!important}}
+@media(max-width:520px){.lm-legacy{overflow-x:hidden}.lm-chat-messages{padding-left:9px!important;padding-right:9px!important}}

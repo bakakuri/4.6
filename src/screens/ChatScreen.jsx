@@ -157,10 +157,10 @@ export default function ChatScreen({ user, lang }) {
   }
 
   return (
-    <div style={{ fontFamily:"'Inter',system-ui,sans-serif" }}>
+    <div className="lm-chat-root" style={{ fontFamily:"'Inter',system-ui,sans-serif", '--lm-chat-top-h': topH + 'px', '--lm-chat-input-h': effectiveInputH + 'px' }}>
 
       {/* ══ FIXED — Tabs + (group) header/hint ═════════════════ */}
-      <div ref={topRef} style={{ ...fixedBarStyle, top:HEADER_H }}>
+      <div className="lm-chat-top" ref={topRef} style={{ ...fixedBarStyle, top:HEADER_H }}>
         {/* Tabs */}
         <div style={{ display:'flex', gap:6, padding:'10px 14px 0',
                       borderBottom:`1px solid ${C.bdL}` }}>
@@ -221,7 +221,7 @@ export default function ChatScreen({ user, lang }) {
 
       {/* ══ CONTENT ════════════════════════════════════════════ */}
       {tab === 'group' ? (
-        <div ref={messagesRef} style={{
+        <div className="lm-chat-messages" ref={messagesRef} style={{
           position:'fixed', left:0, right:0, maxWidth:fixedBarStyle.maxWidth, margin:'0 auto',
           top: HEADER_H + topH + 2,
           bottom: NAV_H + effectiveInputH,
@@ -297,7 +297,7 @@ export default function ChatScreen({ user, lang }) {
           })}
         </div>
       ) : (
-        <div style={{
+        <div className="lm-chat-messages lm-chat-dm" style={{
           position:'fixed', left:0, right:0, maxWidth:fixedBarStyle.maxWidth, margin:'0 auto',
           top: HEADER_H + topH + 2,
           bottom: NAV_H,
@@ -309,7 +309,7 @@ export default function ChatScreen({ user, lang }) {
 
       {/* ══ FIXED — Input bar, pinned above bottom nav ════════ */}
       {tab === 'group' && (
-        <div ref={inputRef} style={{ ...fixedBarStyle, bottom:NAV_H,
+        <div className="lm-chat-input" ref={inputRef} style={{ ...fixedBarStyle, bottom:NAV_H,
                                      padding:'10px 14px', borderTop:`1px solid ${C.bdL}`,
                                      display:'flex', gap:8 }}>
           <div style={{ flex:1, position:'relative' }}>
