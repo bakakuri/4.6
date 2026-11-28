@@ -423,7 +423,7 @@ export default function DuelScreen({ user, lang, onBack }) {
           </div>
           <small>{!lastCompleted.winner_id ? 'ფრე' : lastCompleted.winner_id === user.id ? 'შენ გაიმარჯვე!' : 'მოწინააღმდეგემ გაიმარჯვა'}</small>
         </div>
-      )>
+      )}
       {error && <p role="alert" style={{ color:C.r, fontSize:12, marginBottom:13 }}>{error}</p>}
       <div style={{ display:'grid', gap:10 }}>
         {users.map(u => (
