@@ -55,3 +55,13 @@
 @media(max-width:650px){.lm40-mission-top{align-items:flex-start}.lm40-mission-grid{grid-template-columns:1fr;gap:8px}.lm40-mission-step{display:grid;grid-template-columns:55px minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:12px;align-items:center;min-height:89px}.lm40-mission-step img{grid-row:1/4;width:55px;height:55px}.lm40-mission-index{right:12px;top:10px}.lm40-mission-step strong,.lm40-mission-step small,.lm40-mission-step em{grid-column:2}.lm40-mission-step em{margin:0}.lm40-exercise-grid{grid-template-columns:1fr}.lm40-hero-visual{min-height:145px}.lm40-keys{font-size:10px}.lm40-mission-top p{font-size:11px}}
 @media(max-width:380px){.lm40-mission-top{flex-direction:column;gap:8px}.lm40-mission-toggle{align-self:flex-start}.lm40-ratings button{font-size:12px;min-height:49px}}
 @media(prefers-reduced-motion:reduce){.lm-content,.lm40-hero-main,.lm40-hero-float,.lm40-auth-art img,.lm40-mission-step,.lm40-ratings button{animation:none!important;transition:none!important}.lm-shell button:active:not(:disabled){transform:none}}
+
+.lm40-security-panel{display:grid;grid-template-columns:68px minmax(0,1fr) auto;gap:13px;align-items:center;padding:16px 19px!important;margin-bottom:16px}
+.lm40-security-panel>img{object-fit:contain;width:64px;height:64px}
+.lm40-security-panel strong{font-size:14px;font-weight:850;color:var(--lm-ink)}
+.lm40-security-panel p{font-size:12px;margin:4px 0;color:var(--lm-muted)}
+.lm40-security-panel small{font-size:11px;color:var(--lm-muted);overflow-wrap:anywhere}
+.lm40-security-panel button{min-height:44px;border:1px solid var(--lm-stroke);border-radius:11px;padding:9px 14px;color:var(--lm-accent);background:var(--lm-surface);font-weight:800;font-size:12px}
+.lm40-security-panel button:disabled{opacity:.6;cursor:wait}
+.lm40-security-error{font-size:11px;color:#ad435c;line-height:1.7;margin-top:8px}
+@media(max-width:700px){.lm40-security-panel{grid-template-columns:46px minmax(0,1fr);gap:10px;padding:12px!important}.lm40-security-panel>img{width:44px;height:44px}.lm40-security-panel button{grid-column:1/-1}}

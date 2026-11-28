@@ -148,6 +148,7 @@ check('Keyboard flip and rating shortcuts installed',flash4.includes("event.code
 check('Exercise starter mode and failed progress recovery',ex4.includes('setStarterMode(')&&ex4.includes("getProgress(user.id, lang, true)")&&ex4.includes('setLoadError('))
 check('Grammar modes translated and available',grammar4.includes('დონის შეფასება')&&grammar4.includes("setMode('diagnostic')"))
 check('Time-based word review and repeatable tests',world.includes('reviewIntervalMs')&&existsSync(join(root,'tests/wordBank.test.mjs')))
+check('Session security panel verifies and renews Supabase sessions',read('src/components/SessionSecurityPanel.jsx').includes('auth.getUser()')&&read('src/components/SessionSecurityPanel.jsx').includes('auth.refreshSession()')&&read('src/screens/SettingsScreen.jsx').includes('<SessionSecurityPanel'))
 check('PNG favicon and no inline SVG icon',html.includes('type="image/png"')&&!html.includes('image/svg+xml'))
 
 for(const item of report)console.log((item.pass?'PASS':'FAIL')+'  '+item.name)

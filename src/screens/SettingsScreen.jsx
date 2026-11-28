@@ -4,6 +4,7 @@ import { LANG } from '../theme.js'
 import { supabase } from '../lib/supabase.js'
 import { getProgress, updateUserSettings } from '../utils/db.js'
 import { allWords } from '../data/words.js'
+import SessionSecurityPanel from '../components/SessionSecurityPanel.jsx'
 
 const FONT_SIZES = [
   { id: 'sm', label: 'პატარა', val: 90 },
@@ -123,6 +124,7 @@ export default function SettingsScreen({ user, lang, onLangChange, onLogout, onN
     <div className="page-enter lm36-polish" style={{ padding: '16px 16px 24px', fontFamily: "'Inter',system-ui,sans-serif" }}>
       <div className="lm-settings-intro"><h2>⚙️ პარამეტრები</h2><p>მართე შენი ანგარიში, სწავლა და გარეგნობა.</p></div>
       {error && <div className="lm-settings-error" role="alert">{error}</div>}
+      <SessionSecurityPanel />
       <div className="lm-settings-grid">
 
       <div style={{ ...gls({ padding: 16 }), marginBottom: 12 }}>
