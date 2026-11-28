@@ -35,7 +35,7 @@ const app=read('src/App.jsx'),html=read('index.html'),shell=read('src/components
 const source=read('src/utils/db.js'),auth=read('src/components/AuthScreen.jsx')
 check('All ten feature screens wired', (app.match(/<FeatureScreenV3 kind=/g)||[]).length===10)
 check('Feature screens receive authenticated user', (app.match(/user=\{user\} onNav=\{navigate\}>/g)||[]).length===10)
-check('Responsive nav and 3.1 branding',shell.includes("LinguaMaster 3.3")&&shell.includes('lm-bottom-nav'))
+check('Responsive nav and 3.1 branding',shell.includes("LinguaMaster 3.4")&&shell.includes('lm-bottom-nav'))
 check('Georgian document and accessible viewport',html.includes('lang="ka"')&&!html.includes('user-scalable=no'))
 check('No published default admin password hint',!auth.includes('admin123456'))
 check('Progress saving propagates errors',source.includes("if (error) throw error"))
@@ -78,7 +78,26 @@ check('Duel answers are graded only by the server',duelApi.includes('p_index: qu
 check('Duel selection deduplicates word IDs',duelScreen.includes('const seen = new Set()')&&duelScreen.includes('seen.has(w.id)'))
 check('Duel UI feedback derives from the saved score',duelScreen.includes('newScore > previousScore')&&!duelScreen.includes('norm(inp) ==='))
 
+const syncHelpers=read('src/utils/duelSync.js')
 check('Duel state regression tests exist', existsSync(join(root,'tests/duelSync.test.mjs'))&&syncHelpers.includes('deriveDuelView'))
+
+
+check('Realtime receives new invitations and both participants updates',
+ duelScreen.includes("event: 'INSERT'")&&
+ duelScreen.includes("filter: 'opponent_id=eq.' + user.id")&&
+ duelScreen.includes("filter: 'challenger_id=eq.' + user.id"))
+check('Realtime polling, online and visibility recovery exist',
+ duelScreen.includes("window.setInterval(")&&
+ duelScreen.includes("window.addEventListener('online'")&&
+ duelScreen.includes("document.addEventListener('visibilitychange'")&&
+ duelScreen.includes('getDuelById(existingId)'))
+check('Opponent updates preserve local submit feedback',
+ duelScreen.includes('answerPendingRef.current')&&duelScreen.includes('feedbackTimerRef.current'))
+check('Player connection indicator and refresh button available',
+ duelScreen.includes('lm-duel-live')&&duelScreen.includes('onClick={manualRefresh}')&&
+ app.includes('linguamaster3-34.css'))
+check('User-specific duel view and stale event guards exist',
+ syncHelpers.includes('deriveDuelView')&&syncHelpers.includes('shouldApplyDuelUpdate'))
 
 for(const item of report)console.log((item.pass?'PASS':'FAIL')+'  '+item.name)
 if(broken.length)console.error('Broken imports:\n'+broken.join('\n'))
