@@ -39,6 +39,16 @@ const tabs = [
 export default function LinguaShell({ page, onNav, user, lang, children, onChangeLanguage, onOpenDictionary, onLogout, notifications = [] }) {
   const { isDark, toggle } = useTheme()
   const [mobileMenu, setMobileMenu] = useState(false)
+  const [themeBusy, setThemeBusy] = useState(false)
+  const [themeError, setThemeError] = useState('')
+  const toggleHeaderTheme = async () => {
+    if (themeBusy) return
+    setThemeBusy(true); setThemeError('')
+    try {
+      const saved = await toggle()
+      if (!saved) setThemeError('თემის ცვლილება ვერ შენახა. სცადე ხელახლა.')
+    } finally { setThemeBusy(false) }
+  }
   const language = LANG[lang]
   const go = (name) => { onNav(name); setMobileMenu(false); window.scrollTo({ top:0, behavior:'smooth' }) }
   const items = (group) => group.map(([id,icon,label]) => (
@@ -78,11 +88,12 @@ export default function LinguaShell({ page, onNav, user, lang, children, onChang
           <div className="lm-top-actions">
             {page === 'dictionary' && <button className="lm-icon-btn" onClick={onOpenDictionary} title="ლექსიკონის ფილტრები" aria-label="ლექსიკონის ფილტრები">☷</button>}
             <button className="lm-language" type="button" onClick={onChangeLanguage} title="სასწავლო ენის შეცვლა"><span>{language?.flag || '🌐'}</span><span className="lm-language-name">{language?.ka || 'ენის არჩევა'}</span><span aria-hidden="true">⌄</span></button>
-            <button className="lm-icon-btn" onClick={toggle} aria-label={isDark ? 'ღია თემაზე გადასვლა' : 'მუქ თემაზე გადასვლა'} title="თემის შეცვლა">{isDark ? '☀️' : '🌙'}</button>
+            <button className="lm-icon-btn" disabled={themeBusy} onClick={toggleHeaderTheme} aria-label={isDark ? 'ღია თემაზე გადასვლა' : 'მუქ თემაზე გადასვლა'} title="თემის შეცვლა">{isDark ? '☀️' : '🌙'}</button>
             <button className="lm-icon-btn" onClick={() => go('chat')} title="შეტყობინებები" aria-label="შეტყობინებები">🔔</button>
             <button className="lm-avatar lm-avatar-button" onClick={() => go('profile')} aria-label="ჩემი პროფილი">{(user?.username || 'U').slice(0,1).toUpperCase()}</button>
           </div>
         </header>
+        {themeError && <div className="lm-settings-error lm-header-error" role="alert">{themeError}</div>}
         <main id="main-content" className="lm-content" key={page}>
           <PageErrorBoundary onHome={() => go('home')}>
             <Suspense fallback={<div className="lm-route-loading" role="status"><span aria-hidden="true">📚</span> გვერდი იტვირთება…</div>}>

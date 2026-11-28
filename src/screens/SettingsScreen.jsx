@@ -28,32 +28,22 @@ export default function SettingsScreen({ user, lang, onLangChange, onLogout, onN
   }, [user?.notif_enabled])
 
   const applyFont = async (id) => {
-    if (savingPreference) return
-    const previous = fontSize
-    setSavingPreference(true); setError(''); setFontSize(id)
+    if (savingPreference || id === fontSize) return
+    setError(''); setSavingPreference(true)
     try {
-      if (user?.id) {
-        await updateUserSettings(user.id, { font_size: id })
-        onProfileChange?.({ font_size: id })
-      }
-    } catch (e) {
-      console.error('applyFont', e); setFontSize(previous)
-      setError('ტექსტის ზომა ვერ შენახა. სცადე ხელახლა.')
+      const saved = await setFontSize(id)
+      if (!saved) setError('ტექსტის ზომა ვერ შენახა. სცადე ხელახლა.')
+      else onProfileChange?.({ font_size: id })
     } finally { setSavingPreference(false) }
   }
 
   const toggleTheme = async () => {
     if (savingPreference) return
-    setSavingPreference(true); setError(''); toggle()
+    setError(''); setSavingPreference(true)
     try {
-      if (user?.id) {
-        const nextMode = isDark ? 'light' : 'dark'
-        await updateUserSettings(user.id, { theme_mode: nextMode })
-        onProfileChange?.({ theme_mode: nextMode })
-      }
-    } catch (e) {
-      console.error('toggleTheme', e); toggle()
-      setError('თემის შენახვა ვერ მოხერხდა. სცადე ხელახლა.')
+      const saved = await toggle()
+      if (!saved) setError('თემის შენახვა ვერ მოხერხდა. სცადე ხელახლა.')
+      else onProfileChange?.({ theme_mode: isDark ? 'light' : 'dark' })
     } finally { setSavingPreference(false) }
   }
 

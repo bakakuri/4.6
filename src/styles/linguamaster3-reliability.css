@@ -24,3 +24,5 @@
 @media(max-width:930px){.lm-settings-grid{grid-template-columns:1fr}}
 @media(max-width:600px){.lm-settings-grid{gap:11px}.lm-settings-grid>div{padding:15px!important;border-radius:15px!important}.lm-settings-danger{margin-top:12px!important}.lm-page-error{margin:10px auto;padding:25px 17px}.lm-route-loading{min-height:160px}}
 @media(prefers-reduced-motion:reduce){.lm-route-loading span{animation:none}.lm-settings-grid button{transition:none}}
+
+.lm-header-error{margin:12px clamp(16px,3vw,42px) 0;font-size:12px}

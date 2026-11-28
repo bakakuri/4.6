@@ -66,7 +66,7 @@ export const ThemeProvider = ({ children }) => {
       }
     })
 
-    init()
+    void init().catch(e => { console.error('Theme init', e); if (alive) setReady(true) })
     return () => {
       alive = false
       subscription.unsubscribe()
@@ -83,18 +83,32 @@ export const ThemeProvider = ({ children }) => {
     await updateUserSettings(userId, patch)
   }
 
-  const toggle = () => {
-    setIsDark(current => {
-      const next = !current
-      void persist({ theme_mode: next ? 'dark' : 'light' })
-      return next
-    })
+  const toggle = async () => {
+    const oldTheme = isDark
+    const next = !oldTheme
+    setIsDark(next)
+    try {
+      await persist({ theme_mode: next ? 'dark' : 'light' })
+      return true
+    } catch (e) {
+      console.error('Theme persistence failed', e)
+      setIsDark(oldTheme)
+      return false
+    }
   }
 
-  const setFontSize = (nextFontSize) => {
-    if (!Object.prototype.hasOwnProperty.call(FONT_SIZES, nextFontSize)) return
+  const setFontSize = async (nextFontSize) => {
+    if (!Object.prototype.hasOwnProperty.call(FONT_SIZES, nextFontSize)) return false
+    const oldSize = fontSize
     setFontSizeState(nextFontSize)
-    void persist({ font_size: nextFontSize })
+    try {
+      await persist({ font_size: nextFontSize })
+      return true
+    } catch (e) {
+      console.error('Font size persistence failed', e)
+      setFontSizeState(oldSize)
+      return false
+    }
   }
 
   const C = useMemo(() => (isDark ? DARK : LIGHT), [isDark])
