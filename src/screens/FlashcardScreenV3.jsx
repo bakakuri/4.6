@@ -51,7 +51,7 @@ export default function FlashcardScreenV3({ user, lang }) {
 
   useEffect(()=>{
     let active=true
-    DB.supabase.from('practice_queue').select('word_id').eq('user_id',user.id).eq('lang',lang).eq('status','active')
+    DB.supabase.from('practice_queue').select('word_id').eq('user_id',user.id).eq('lang',lang)
       .then(({data})=>{if(active)setQueue(new Set((data||[]).map(x=>x.word_id)))})
       .catch(()=>{})
     return ()=>{active=false}

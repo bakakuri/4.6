@@ -67,7 +67,7 @@ export default function FlashcardScreen({ user, lang }) {
 
   useEffect(() => {
     const loadQueue = async () => {
-      const { data } = await DB.supabase.from('practice_queue').select('word_id').eq('user_id', user.id).eq('lang', lang).eq('status', 'active')
+      const { data } = await DB.supabase.from('practice_queue').select('word_id').eq('user_id', user.id).eq('lang', lang)
       setPracticeIds(new Set((data || []).map(r => r.word_id).filter(Boolean)))
     }
     loadQueue()

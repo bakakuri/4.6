@@ -41,6 +41,18 @@ check('No published default admin password hint',!auth.includes('admin123456'))
 check('Progress saving propagates errors',source.includes("if (error) throw error"))
 check('XP updates use atomic server RPC',source.includes("supabase.rpc('increment_xp'"))
 check('Design supports reduced motion',read('src/styles/linguamaster3-31.css').includes('prefers-reduced-motion'))
+
+const queueFiles = [
+  source,
+  read('src/screens/FlashcardScreenV3.jsx'),
+  read('src/screens/FlashcardScreen.jsx'),
+]
+const queueFilter = /\.from\(['"]practice_queue['"]\)[\s\S]{0,240}?\.eq\(['"]status['"]/m
+const badQueueStatus = queueFiles.some(src => queueFilter.test(src) || /\bword_id:\s*wordId,\s*status:\s*['"]active['"]/.test(src))
+check('Practice queue API matches actual database columns', !badQueueStatus)
+check('Direct-message notification filters actual receiver_id', app.includes('filter:\`receiver_id=eq.') && !app.includes('filter:\`recipient_id=eq.'))
+check('3.1 screen polish and responsive clipping loaded', app.includes('linguamaster3-qa.css') && read('src/styles/linguamaster3-qa.css').includes('overflow-x:clip'))
+
 for(const item of report)console.log((item.pass?'PASS':'FAIL')+'  '+item.name)
 if(broken.length)console.error('Broken imports:\n'+broken.join('\n'))
 console.log('\nAudit: '+(report.length-failed)+'/'+report.length+' checks passed')

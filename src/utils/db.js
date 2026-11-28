@@ -173,7 +173,7 @@ export const awardXP = async (userId, amount) => {
 export const addXP = awardXP
 
 export const addToPracticeQueue = async (userId, lang, wordId) => {
-  const { error } = await supabase.from('practice_queue').upsert({ user_id: userId, lang, word_id: wordId, status: 'active' }, { onConflict: 'user_id,lang,word_id' })
+  const { error } = await supabase.from('practice_queue').upsert({ user_id: userId, lang, word_id: wordId }, { onConflict: 'user_id,lang,word_id' })
   if (error) console.error('addToPracticeQueue', error)
 }
 
@@ -183,7 +183,7 @@ export const removeFromPracticeQueue = async (userId, lang, wordId) => {
 }
 
 export const getPracticeQueueItems = async (userId, lang, limit = 50) => {
-  const { data, error } = await supabase.from('practice_queue').select('word_id').eq('user_id', userId).eq('lang', lang).eq('status', 'active').limit(limit)
+  const { data, error } = await supabase.from('practice_queue').select('word_id').eq('user_id', userId).eq('lang', lang).limit(limit)
   if (error) { console.error('getPracticeQueueItems', error); return [] }
   return (data || []).map(r => r.word_id).filter(Boolean)
 }
@@ -191,8 +191,8 @@ export const getPracticeQueueItems = async (userId, lang, limit = 50) => {
 export const getPracticeQueue = getPracticeQueueItems
 
 export const getPracticeQueueCount = async (userId, lang) => {
-  const { count, error } = await supabase.from('practice_queue').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('lang', lang).eq('status', 'active')
-  if (error) { console.error('getPracticeQueueCount', error); return 0 }
+  const { count, error } = await supabase.from('practice_queue').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('lang', lang)
+  if (error) { console.error('getPracticeQueueCount', error); throw error }
   return count || 0
 }
 

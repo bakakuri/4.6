@@ -13,6 +13,7 @@ import './styles/linguamaster3-path.css'
 import './styles/linguamaster3-compat.css'
 import './styles/linguamaster3-features.css'
 import './styles/linguamaster3-31.css'
+import './styles/linguamaster3-qa.css'
 import HomeScreenV3 from './screens/HomeScreenV3.jsx'
 import LearningPathScreen from './screens/LearningPathScreen.jsx'
 import FlashcardScreenV3 from './screens/FlashcardScreenV3.jsx'
@@ -160,7 +161,7 @@ function Inner() {
           if (p) pushNotif('🎉', 'მეგობრობა დამყარდა!', `${p.username} დაეთანხმა მოწვევას!`, '#34d399', 'friends')
         }
       })
-      .on('postgres_changes', { event:'INSERT', schema:'public', table:'direct_messages', filter:`recipient_id=eq.${uid}` }, async ({ new: msg }) => {
+      .on('postgres_changes', { event:'INSERT', schema:'public', table:'direct_messages', filter:`receiver_id=eq.${uid}` }, async ({ new: msg }) => {
         setDmCount(c => c + 1)
         const { data: p } = await supabase.from('profiles').select('username').eq('id', msg.sender_id).single()
         if (p) pushNotif('✉️', p.username, (msg.text||'').slice(0, 55) + ((msg.text||'').length > 55 ? '...' : ''), '#6366f1', 'chat')
