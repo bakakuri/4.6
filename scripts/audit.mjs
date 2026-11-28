@@ -78,6 +78,8 @@ check('Duel answers are graded only by the server',duelApi.includes('p_index: qu
 check('Duel selection deduplicates word IDs',duelScreen.includes('const seen = new Set()')&&duelScreen.includes('seen.has(w.id)'))
 check('Duel UI feedback derives from the saved score',duelScreen.includes('newScore > previousScore')&&!duelScreen.includes('norm(inp) ==='))
 
+check('Duel state regression tests exist', existsSync(join(root,'tests/duelSync.test.mjs'))&&syncHelpers.includes('deriveDuelView'))
+
 for(const item of report)console.log((item.pass?'PASS':'FAIL')+'  '+item.name)
 if(broken.length)console.error('Broken imports:\n'+broken.join('\n'))
 console.log('\nAudit: '+(report.length-failed)+'/'+report.length+' checks passed')

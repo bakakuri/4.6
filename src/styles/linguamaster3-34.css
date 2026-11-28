@@ -1,0 +1,8 @@
+/* LinguaMaster 3.4: resilient multiplayer connection indicator. */
+.lm-duel-live{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 13px;margin-bottom:14px;background:color-mix(in srgb,var(--lm-accent) 7%,var(--lm-surface));border:1px solid var(--lm-stroke);border-radius:13px;font-size:11px;font-weight:700;color:var(--lm-muted)}
+.lm-duel-live button{border-radius:10px;border:1px solid var(--lm-stroke);background:var(--lm-surface);color:var(--lm-ink);padding:8px 12px;cursor:pointer;min-height:34px;font-family:inherit;font-size:11px;font-weight:800;transition:transform .17s,box-shadow .17s}
+.lm-duel-live button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 5px 14px #6c55bd19}
+.lm-duel-live button:focus-visible{outline:3px solid var(--lm-accent);outline-offset:2px}
+.lm-duel-live button:disabled{opacity:.55;cursor:wait}
+@media(max-width:500px){.lm-duel-live{font-size:10px;padding:8px 9px}.lm-duel-live button{min-height:38px}}
+@media(prefers-reduced-motion:reduce){.lm-duel-live button{transition:none}}

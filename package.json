@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run audit && vite build",
+    "build": "npm run audit && npm run test:duels && vite build",
     "preview": "vite preview",
-    "audit": "node scripts/audit.mjs"
+    "audit": "node scripts/audit.mjs",
+    "test:duels": "node --test tests/duelSync.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",

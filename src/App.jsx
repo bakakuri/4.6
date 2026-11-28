@@ -15,6 +15,7 @@ import './styles/linguamaster3-features.css'
 import './styles/linguamaster3-31.css'
 import './styles/linguamaster3-qa.css'
 import './styles/linguamaster3-reliability.css'
+import './styles/linguamaster3-34.css'
 const HomeScreenV3 = lazy(() => import('./screens/HomeScreenV3.jsx'))
 const LearningPathScreen = lazy(() => import('./screens/LearningPathScreen.jsx'))
 const FlashcardScreenV3 = lazy(() => import('./screens/FlashcardScreenV3.jsx'))

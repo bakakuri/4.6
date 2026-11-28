@@ -10,6 +10,13 @@ export async function getActiveDuel(userId) {
   return data?.[0] || null
 }
 
+export async function getDuelById(duelId) {
+  const { data, error } = await supabase.from('duels').select('*')
+    .eq('id', duelId).maybeSingle()
+  if (error) throw error
+  return data
+}
+
 export async function createDuel(challengerId, opponentId, challengerName, opponentName, lang, words) {
   if (!challengerId || !opponentId || challengerId === opponentId) throw new Error('მოთამაშეები არასწორად არის მითითებული.')
   if (!Array.isArray(words) || words.length !== 10 || new Set(words).size !== words.length) {

@@ -1,10 +1,11 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useTheme } from '../lib/ThemeContext.jsx'
 import { LANG } from '../theme.js'
 import { allWords } from '../data/words.js'
 import { supabase } from '../lib/supabase.js'
 import { getAllProfiles } from '../utils/db.js'
-import { createDuel, respondDuel, submitDuelAnswer, getActiveDuel } from '../utils/duels.js'
+import { createDuel, respondDuel, submitDuelAnswer, getActiveDuel, getDuelById } from '../utils/duels.js'
+import { deriveDuelView, shouldApplyDuelUpdate } from '../utils/duelSync.js'
 
 const TOTAL = 10
 
@@ -23,6 +24,12 @@ export default function DuelScreen({ user, lang, onBack }) {
   const [myScore,  setMyScore] = useState(0)
   const [busy,     setBusy]    = useState(false)
   const [error,    setError]   = useState('')
+  const [connection, setConnection] = useState('connecting')
+  const [refreshing, setRefreshing] = useState(false)
+  const currentRef = useRef(null)
+  const aliveRef = useRef(true)
+  const answerPendingRef = useRef(false)
+  const feedbackTimerRef = useRef(null)
 
   const isChallenger = duel?.challenger_id === user.id
   const opName  = duel ? (isChallenger ? duel.opponent_name   : duel.challenger_name) : ''
@@ -34,56 +41,113 @@ export default function DuelScreen({ user, lang, onBack }) {
     return ids.map(id => all.find(w => w.id === id)).filter(Boolean)
   }, [])
 
-  // ── On mount: check for existing duel ────────────────────────
-  useEffect(() => {
-    let active = true
-    const init = async () => {
-      try {
-        const d = await getActiveDuel(user.id)
-        if (!active) return
-        if (d) {
-          setDuel(d)
-          setWordObjs(buildWords(d.words, d.lang))
-          const answered = Number(d.challenger_id === user.id ? d.ch_answered : d.op_answered) || 0
-          setQ(answered)
-          setMyScore(Number(d.challenger_id === user.id ? d.ch_score : d.op_score) || 0)
-          if (d.status === 'pending') setPhase(d.challenger_id === user.id ? 'sent' : 'incoming')
-          else setPhase(answered >= d.words.length ? 'waiting' : 'active')
-          return
-        }
-        const profiles = await getAllProfiles()
-        if (active) setUsers(profiles.filter(p => p.id !== user.id))
-      } catch (e) {
-        console.error('duel init', e)
-        if (active) setError('დუელის ჩატვირთვა ვერ მოხერხდა. სცადე ხელახლა.')
-      }
+  // Apply every incoming server state through the same deterministic reducer.
+  // Own submissions hold local question position until feedback is displayed.
+  const applyServerDuel = useCallback((record) => {
+    if (!shouldApplyDuelUpdate(currentRef.current, record, user.id)) return
+    if (record.status === 'declined') {
+      currentRef.current = null
+      setDuel(null); setWordObjs([]); setPhase('lobby'); setQ(0); setMyScore(0)
+      void getAllProfiles().then(ps => {
+        if (aliveRef.current) setUsers(ps.filter(p => p.id !== user.id))
+      }).catch(e => console.error('refresh duel lobby', e))
+      return
     }
-    void init()
-    return () => { active = false }
+    const previous = currentRef.current
+    currentRef.current = record
+    setDuel(record)
+    if (!previous || previous.id !== record.id) {
+      setWordObjs(buildWords(record.words || [], record.lang))
+    }
+    const view = deriveDuelView(record, user.id)
+    if (!answerPendingRef.current && !feedbackTimerRef.current) {
+      setQ(view.answered)
+      setMyScore(view.score)
+      setPhase(view.phase)
+    } else if (view.phase === 'done') {
+      setPhase('done')
+    }
   }, [user.id, buildWords])
 
-  // ── Realtime subscription on active duel ─────────────────────
+  const refreshDuel = useCallback(async ({ loadLobby = false } = {}) => {
+    try {
+      const existingId = currentRef.current?.id
+      const remote = existingId
+        ? await getDuelById(existingId)
+        : await getActiveDuel(user.id)
+      if (!aliveRef.current) return
+      if (remote) applyServerDuel(remote)
+      else if (existingId && currentRef.current?.id === existingId) {
+        currentRef.current = null
+        setDuel(null); setWordObjs([]); setPhase('lobby')
+        setQ(0); setMyScore(0)
+      }
+      if (loadLobby && !currentRef.current) {
+        const profiles = await getAllProfiles()
+        if (aliveRef.current) setUsers(profiles.filter(p => p.id !== user.id))
+      }
+      if (aliveRef.current) setError('')
+    } catch (e) {
+      console.error('duel synchronize', e)
+      if (aliveRef.current) setError('დუელის სინქრონიზაცია ვერ შესრულდა. შეამოწმე კავშირი და ხელახლა სცადე.')
+    }
+  }, [user.id, applyServerDuel])
+
+  // An INSERT listener is essential: an invite can arrive while the user is in the lobby.
+  // Two user-scoped UPDATE listeners avoid subscribing to all duels in the database.
+  // Subscription, background polling, tab focus and network recovery all converge on
+  // the same server-authoritative state. Never rely solely on a WebSocket event.
   useEffect(() => {
-    if (!duel?.id) return
-    const ch = supabase.channel(`duel-${duel.id}`)
+    aliveRef.current = true
+    let active = true
+    void refreshDuel({ loadLobby: true })
+    const onRemoteChange = ({ new: record }) => {
+      if (active) applyServerDuel(record)
+    }
+    const channel = supabase.channel('duel-user-' + user.id)
+      .on('postgres_changes', {
+        event: 'INSERT', schema: 'public', table: 'duels',
+        filter: 'opponent_id=eq.' + user.id,
+      }, onRemoteChange)
       .on('postgres_changes', {
         event: 'UPDATE', schema: 'public', table: 'duels',
-        filter: `id=eq.${duel.id}`
-      }, ({ new: d }) => {
-        setDuel(d)
-        if (d.status === 'active' && (phase === 'sent' || phase === 'incoming')) {
-          setWordObjs(buildWords(d.words, d.lang))
-          setPhase('active')
-        }
-        if (d.status === 'done') setPhase('done')
-        if (d.status === 'declined') {
-          setDuel(null); setPhase('lobby')
-          getAllProfiles().then(ps => setUsers(ps.filter(p => p.id !== user.id)))
-        }
+        filter: 'challenger_id=eq.' + user.id,
+      }, onRemoteChange)
+      .on('postgres_changes', {
+        event: 'UPDATE', schema: 'public', table: 'duels',
+        filter: 'opponent_id=eq.' + user.id,
+      }, onRemoteChange)
+      .subscribe(status => {
+        if (!active) return
+        setConnection(status === 'SUBSCRIBED' ? 'connected' : 'reconnecting')
+        if (status === 'SUBSCRIBED') void refreshDuel()
       })
-      .subscribe()
-    return () => supabase.removeChannel(ch)
-  }, [duel?.id, phase, buildWords, user.id])
+    const syncOnResume = () => {
+      if (document.visibilityState === 'visible' && active) void refreshDuel()
+    }
+    const syncOnReconnect = () => { if (active) void refreshDuel() }
+    document.addEventListener('visibilitychange', syncOnResume)
+    window.addEventListener('online', syncOnReconnect)
+    const polling = window.setInterval(() => {
+      if (active && document.visibilityState === 'visible') void refreshDuel()
+    }, 15000)
+    return () => {
+      active = false
+      aliveRef.current = false
+      window.clearInterval(polling)
+      window.clearTimeout(feedbackTimerRef.current)
+      document.removeEventListener('visibilitychange', syncOnResume)
+      window.removeEventListener('online', syncOnReconnect)
+      void supabase.removeChannel(channel)
+    }
+  }, [user.id, applyServerDuel, refreshDuel])
+
+  const manualRefresh = async () => {
+    if (refreshing) return
+    setRefreshing(true)
+    try { await refreshDuel({ loadLobby: true }) }
+    finally { if (aliveRef.current) setRefreshing(false) }
+  }
 
   // ── Challenge a user ─────────────────────────────────────────
   const challenge = async (opponent) => {
@@ -108,9 +172,7 @@ export default function DuelScreen({ user, lang, onBack }) {
         user.username, opponent.username,
         lang, ws.map(w => w.id)
       )
-      setDuel(d)
-      setWordObjs(buildWords(d.words, d.lang))
-      setPhase('sent')
+      applyServerDuel(d)
     } catch(e) {
       console.error('challenge', e)
       setError('მოწვევა ვერ გაიგზავნა. შეამოწმე კავშირი ან სცადე სხვა მოწინააღმდეგე.')
@@ -124,14 +186,9 @@ export default function DuelScreen({ user, lang, onBack }) {
     try {
       const d = await respondDuel(duel.id, accept)
       if (accept) {
-        setDuel(d)
-        setWordObjs(buildWords(d.words, d.lang))
-        setPhase('active')
+        applyServerDuel(d)
       } else {
-        setDuel(null)
-        setPhase('lobby')
-        const profiles = await getAllProfiles()
-        setUsers(profiles.filter(p => p.id !== user.id))
+        applyServerDuel(d)
       }
     } catch (e) {
       console.error('duel respond', e)
@@ -142,27 +199,39 @@ export default function DuelScreen({ user, lang, onBack }) {
   // ── Submit answer ─────────────────────────────────────────────
   const submit = async () => {
     if (!wordObjs[q] || fb || busy || !inp.trim() || !duel?.id) return
-    setBusy(true); setError('')
+    setBusy(true); setError(''); answerPendingRef.current = true
     const previousScore = Number(isChallenger ? duel.ch_score : duel.op_score) || 0
     try {
       const updated = await submitDuelAnswer(duel.id, q, inp)
-      setDuel(updated)
+      applyServerDuel(updated)
       const newScore = Number(isChallenger ? updated.ch_score : updated.op_score) || 0
-      const answered = Number(isChallenger ? updated.ch_answered : updated.op_answered) || (q + 1)
       setMyScore(newScore)
-      const accepted = newScore > previousScore
-      setFb(accepted ? 'ok' : 'bad')
-      setTimeout(() => {
+      setFb(newScore > previousScore ? 'ok' : 'bad')
+      window.clearTimeout(feedbackTimerRef.current)
+      feedbackTimerRef.current = window.setTimeout(() => {
+        feedbackTimerRef.current = null
+        if (!aliveRef.current) return
         setFb(null); setInp('')
-        if (updated.status === 'done') setPhase('done')
-        else if (answered >= wordObjs.length) setPhase('waiting')
-        else setQ(answered)
+        const latest = currentRef.current?.id === updated.id ? currentRef.current : updated
+        const view = deriveDuelView(latest, user.id)
+        setQ(view.answered); setMyScore(view.score); setPhase(view.phase)
       }, 900)
     } catch (e) {
       console.error('duel submit', e)
       setError('პასუხი ვერ შენახა. ხელახლა სცადე, შენი ქულა არ დაკარგულა.')
-    } finally { setBusy(false) }
+      void refreshDuel()
+    } finally {
+      answerPendingRef.current = false
+      if (aliveRef.current) setBusy(false)
+    }
   }
+
+  const statusBar = (
+    <div className="lm-duel-live" role="status" aria-live="polite">
+      <span>{connection === 'connected' ? '🟢 Live კავშირი' : '🟠 კავშირის აღდგენა · ავტომატური სინქრონიზაცია'}</span>
+      <button type="button" onClick={manualRefresh} disabled={refreshing}>{refreshing ? 'მიმდინარეობს…' : '↻ განახლება'}</button>
+    </div>
+  )
 
   const S = { fontFamily:"'Inter',system-ui,sans-serif", padding:'14px 14px 20px' }
 
@@ -174,6 +243,7 @@ export default function DuelScreen({ user, lang, onBack }) {
     const isTie = !duel.winner_id && duel.ch_done && duel.op_done
     return (
       <div style={S}>
+        {statusBar}
         <button onClick={onBack} style={{ background:'none', border:'none', color:C.ts, cursor:'pointer',
           fontSize:13, marginBottom:16, padding:0 }}>← უკან</button>
         <div style={{ textAlign:'center', padding:'30px 0' }}>
@@ -203,7 +273,7 @@ export default function DuelScreen({ user, lang, onBack }) {
             ))}
           </div>
 
-          <button onClick={() => { setPhase('lobby'); setDuel(null); setQ(0); setMyScore(0)
+          <button onClick={() => { currentRef.current = null; setPhase('lobby'); setDuel(null); setQ(0); setMyScore(0)
             getAllProfiles().then(ps => setUsers(ps.filter(p => p.id !== user.id))) }}
             style={{ background:`linear-gradient(135deg,${C.a},${C.p})`, border:'none',
               borderRadius:12, padding:'12px 28px', color:'#fff', fontWeight:700,
@@ -218,6 +288,7 @@ export default function DuelScreen({ user, lang, onBack }) {
   if (phase === 'waiting' && duel) {
     return (
       <div style={S}>
+        {statusBar}
         <button onClick={onBack} style={{ background:'none', border:'none', color:C.ts, cursor:'pointer', fontSize:13, marginBottom:16 }}>← უკან</button>
         <div style={{ textAlign:'center', padding:'45px 16px' }}>
           <div style={{ fontSize:56, marginBottom:13 }}>⏳</div>
@@ -234,6 +305,7 @@ export default function DuelScreen({ user, lang, onBack }) {
     const word = wordObjs[Math.min(q, wordObjs.length - 1)]
     return (
       <div style={S}>
+        {statusBar}
         {/* Header */}
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:16 }}>
           <div style={{ color:C.ts, fontSize:12 }}>{lc.flag} {q + 1} / {TOTAL}</div>
@@ -297,6 +369,7 @@ export default function DuelScreen({ user, lang, onBack }) {
     const sub   = phase === 'sent' ? `ელოდება ${opName}-ს პასუხს...` : `${opName} გიწვევს დუელში`
     return (
       <div style={S}>
+        {statusBar}
         <button onClick={onBack} style={{ background:'none', border:'none', color:C.ts, cursor:'pointer',
           fontSize:13, marginBottom:16, padding:0 }}>← უკან</button>
         <div style={{ textAlign:'center', padding:'40px 0' }}>
@@ -320,6 +393,7 @@ export default function DuelScreen({ user, lang, onBack }) {
   // ══ LOBBY ════════════════════════════════════════════════════
   return (
     <div style={S}>
+        {statusBar}
       <button onClick={onBack} style={{ background:'none', border:'none', color:C.ts, cursor:'pointer',
         fontSize:13, marginBottom:16, padding:0 }}>← უკან</button>
       <div style={{ color:C.t, fontWeight:800, fontSize:20, marginBottom:12 }}>აირჩიე მოწინააღმდეგე</div>
