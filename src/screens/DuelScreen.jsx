@@ -7,7 +7,6 @@ import { getAllProfiles } from '../utils/db.js'
 import { createDuel, respondDuel, submitDuelAnswer, getActiveDuel } from '../utils/duels.js'
 
 const TOTAL = 10
-const norm = s => s.trim().replace(/\s+/g, ' ').toLowerCase()
 
 export default function DuelScreen({ user, lang, onBack }) {
   const { C, gls } = useTheme()
@@ -91,7 +90,19 @@ export default function DuelScreen({ user, lang, onBack }) {
     if (busy) return
     setBusy(true); setError('')
     try {
-      const ws = [...allWords(lang)].sort(() => Math.random() - 0.5).slice(0, TOTAL)
+      // First entry per ID matches the canonical server vocabulary.
+      const seen = new Set()
+      const shuffled = allWords(lang).filter(w => {
+        if (seen.has(w.id)) return false
+        seen.add(w.id)
+        return true
+      })
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1))
+        ;[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]
+      }
+      const ws = shuffled.slice(0, TOTAL)
+      if (ws.length < TOTAL) throw new Error('ამ ენაში დუელისთვის სიტყვები არ არის საკმარისი.')
       const d = await createDuel(
         user.id, opponent.id,
         user.username, opponent.username,
@@ -132,14 +143,15 @@ export default function DuelScreen({ user, lang, onBack }) {
   const submit = async () => {
     if (!wordObjs[q] || fb || busy || !inp.trim() || !duel?.id) return
     setBusy(true); setError('')
-    const correct = norm(inp) === norm(wordObjs[q].t)
+    const previousScore = Number(isChallenger ? duel.ch_score : duel.op_score) || 0
     try {
-      const updated = await submitDuelAnswer(duel.id, correct)
+      const updated = await submitDuelAnswer(duel.id, q, inp)
       setDuel(updated)
       const newScore = Number(isChallenger ? updated.ch_score : updated.op_score) || 0
       const answered = Number(isChallenger ? updated.ch_answered : updated.op_answered) || (q + 1)
       setMyScore(newScore)
-      setFb(correct ? 'ok' : 'bad')
+      const accepted = newScore > previousScore
+      setFb(accepted ? 'ok' : 'bad')
       setTimeout(() => {
         setFb(null); setInp('')
         if (updated.status === 'done') setPhase('done')

@@ -36,14 +36,17 @@ export async function respondDuel(duelId, accept) {
   return data
 }
 
-/** Records exactly one attempt for the authenticated participant.
- * NOTE: Correctness is currently evaluated by the client; this prevents raw
- * score overwrites, but full anti-cheat needs server-side answer validation.
+/** Server grades one answer for the authenticated participant and exact question index.
+ * No client-provided score or correctness flag is accepted.
  */
-export async function submitDuelAnswer(duelId, isCorrect) {
-  const { data, error } = await supabase.rpc('duel_secure_answer', {
+export async function submitDuelAnswer(duelId, questionIndex, answer) {
+  if (!Number.isInteger(questionIndex) || questionIndex < 0 || typeof answer !== 'string' || !answer.trim()) {
+    throw new Error('არასწორი დუელის პასუხი.')
+  }
+  const { data, error } = await supabase.rpc('duel_answer_checked', {
     p_duel_id: duelId,
-    p_correct: Boolean(isCorrect),
+    p_index: questionIndex,
+    p_answer: answer,
   })
   if (error) throw error
   return data

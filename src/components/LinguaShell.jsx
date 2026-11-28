@@ -63,7 +63,7 @@ export default function LinguaShell({ page, onNav, user, lang, children, onChang
       <aside className={'lm-sidebar' + (mobileMenu ? ' open' : '')} aria-label="ძირითადი ნავიგაცია">
         <button type="button" onClick={() => go('home')} className="lm-brand" aria-label="LinguaMaster მთავარი">
           <span className="lm-brand-icon" aria-hidden="true">✦</span>
-          <span>LinguaMaster <small>3.2</small></span>
+          <span>LinguaMaster <small>3.3</small></span>
         </button>
         <div className="lm-nav-scroll">
           <div className="lm-nav-heading">სწავლა</div>
@@ -101,7 +101,7 @@ export default function LinguaShell({ page, onNav, user, lang, children, onChang
             </Suspense>
           </PageErrorBoundary>
         </main>
-        <footer className="lm-footer">LinguaMaster 3.2 · ისწავლე შენი ტემპით 💜</footer>
+        <footer className="lm-footer">LinguaMaster 3.3 · ისწავლე შენი ტემპით 💜</footer>
       </div>
       <nav className="lm-bottom-nav" aria-label="მობილური ნავიგაცია">
         {tabs.map(([id,icon,label]) => <button key={id} type="button" className={page === id ? 'active' : ''} onClick={() => go(id)} aria-current={page === id ? 'page' : undefined}><span aria-hidden="true">{icon}</span><small>{label}</small></button>)}
