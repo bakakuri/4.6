@@ -22,7 +22,7 @@ catch { console.error('Invalid staging Supabase URL'); process.exit(2) }
 if (url.protocol !== 'https:' || !url.hostname.endsWith('.supabase.co') ||
     url.hostname === prodRef + '.supabase.co' ||
     url.hostname.includes('localhost') ||
-    process.env.LM36_QA_A_EMAIL === process.env.LM36_QA_B_EMAIL') {
+    process.env.LM36_QA_A_EMAIL === process.env.LM36_QA_B_EMAIL) {
   console.error('Refusing to run: a separate hosted Supabase staging project and distinct QA accounts are required.')
   process.exit(2)
 }
