@@ -6,7 +6,7 @@ import { getProfile, updateUserSettings } from '../utils/db.js'
 const ThemeCtx = createContext(null)
 const FONT_SIZES = { sm: 90, md: 100, lg: 115, xl: 130 }
 const DEFAULT_FONT = 'md'
-const DEFAULT_THEME = 'dark'
+const DEFAULT_THEME = 'light'
 
 function applyBodyTheme(isDark, fontSizeId) {
   const theme = isDark ? DARK : LIGHT
@@ -17,7 +17,7 @@ function applyBodyTheme(isDark, fontSizeId) {
 }
 
 export const ThemeProvider = ({ children }) => {
-  const [isDark, setIsDark] = useState(true)
+  const [isDark, setIsDark] = useState(false)
   const [fontSize, setFontSizeState] = useState(DEFAULT_FONT)
   const [userId, setUserId] = useState(null)
   const [ready, setReady] = useState(false)
@@ -28,7 +28,7 @@ export const ThemeProvider = ({ children }) => {
     const loadFromProfile = async (uid) => {
       const profile = await getProfile(uid)
       if (!alive) return
-      const nextTheme = profile?.theme_mode === 'light' ? 'light' : DEFAULT_THEME
+      const nextTheme = ['light', 'dark'].includes(profile?.theme_mode) ? profile.theme_mode : DEFAULT_THEME
       const nextFont = Object.prototype.hasOwnProperty.call(FONT_SIZES, profile?.font_size) ? profile.font_size : DEFAULT_FONT
       setIsDark(nextTheme !== 'light')
       setFontSizeState(nextFont)

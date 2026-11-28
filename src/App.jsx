@@ -5,13 +5,15 @@ import { getProfile, bumpSession, bumpActivity } from './utils/db.js'
 
 import AuthScreen        from './components/AuthScreen.jsx'
 import LangSelect        from './components/LangSelect.jsx'
-import Header            from './components/Header.jsx'
 import Sidebar           from './components/Sidebar.jsx'
-import BottomNav         from './components/BottomNav.jsx'
-import HomeScreen        from './screens/HomeScreen.jsx'
-import FlashcardScreen   from './screens/FlashcardScreen.jsx'
+import LinguaShell from './components/LinguaShell.jsx'
+import './styles/linguamaster3.css'
+import './styles/linguamaster3-path.css'
+import HomeScreenV3 from './screens/HomeScreenV3.jsx'
+import LearningPathScreen from './screens/LearningPathScreen.jsx'
+import FlashcardScreenV3 from './screens/FlashcardScreenV3.jsx'
 import GrammarScreen     from './screens/GrammarScreen.jsx'
-import DictionaryScreen  from './screens/DictionaryScreen.jsx'
+import DictionaryScreenV3 from './screens/DictionaryScreenV3.jsx'
 import ExercisesScreen   from './screens/ExercisesScreen.jsx'
 import ProfileScreen     from './screens/ProfileScreen.jsx'
 import SettingsScreen    from './screens/SettingsScreen.jsx'
@@ -144,30 +146,37 @@ function Inner() {
   const user = { id: session.user.id, username: profile.username, isAdmin: profile.is_admin, chat_blocked: profile.chat_blocked, notif_enabled: profile.notif_enabled, theme_mode: profile.theme_mode, font_size: profile.font_size, grammar_goal: profile.grammar_goal, daily_grammar_target: profile.daily_grammar_target }
   const lang = profile.current_lang
 
-  if (page === 'learnedWords') return (<div style={{ background: C.bg, minHeight:'100vh', maxWidth:480, margin:'0 auto', color: C.t, fontFamily:"'Inter',system-ui,sans-serif", transition:'background .3s' }}><LearnedWordsScreen user={user} lang={lang} onBack={() => navigate('profile')} /></div>)
-
   return (
-    <div style={{ background: C.bg, minHeight:'100vh', maxWidth:480, margin:'0 auto', position:'relative' }}>
-      <Header lang={lang} onSidebar={() => setSidebarOpen(o => !o)} />
+    <LinguaShell
+      page={page} user={user} lang={lang}
+      onNav={(p) => { navigate(p); if (p === 'chat') setDmCount(0) }}
+      onChangeLanguage={() => setShowLangSel(true)}
+      onOpenDictionary={() => setSidebarOpen(true)}
+      onLogout={handleLogout}
+      notifications={notifQueue}
+    >
       <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} onNav={navigate} activeCat={dictCat} onCat={setDictCat} />
-      <div style={{ paddingTop:56, paddingBottom:70, minHeight:'100vh', background: C.bg, color: C.t, fontFamily:"'Inter',system-ui,sans-serif", overflowY:'auto', transition:'background .3s, color .3s' }}>
-        {page==='home'       && <HomeScreen       user={user} lang={lang} onNav={navigate} />}
-        {page==='flashcards' && <FlashcardScreen  user={user} lang={lang} />}
-        {page==='grammar'    && <GrammarScreen    lang={lang} />}
-        {page==='dictionary' && <DictionaryScreen lang={lang} activeCat={dictCat} />}
-        {page==='exercises'  && <ExercisesScreen  user={user} lang={lang} />}
-        {page==='profile'    && <ProfileScreen    user={user} lang={lang} onNav={navigate} />}
-        {page==='settings'   && <SettingsScreen   user={user} lang={lang} onLangChange={() => setShowLangSel(true)} onLogout={handleLogout} onNav={navigate} onProfileChange={(patch) => setProfile(p => ({ ...p, ...patch }))} />}
-        {page==='chat'       && <ChatScreen       user={user} lang={lang} />}
-        {page==='admin' && user.isAdmin && <AdminControlCenterStable user={user} lang={lang} />}
-        {page==='duel'       && <DuelScreen        user={user} lang={lang} onBack={() => navigate('home')} />}
-        {page==='friends'    && <FriendsScreen     user={user} onNav={navigate} onChallenge={() => navigate('duel')} />}
-        {page==='customWords'   && <CustomWordsScreen    user={user} lang={lang} onBack={() => navigate('settings')} />}
-        {page==='practiceQueue'&& <PracticeQueueScreen user={user} lang={lang} onBack={() => navigate('profile')} />}
-      </div>
-      <BottomNav page={page} onNav={(p) => { navigate(p); if (p==='chat') setDmCount(0) }} isAdmin={user.isAdmin} friendReqCount={friendReqCount} dmCount={dmCount} />
-      {notifQueue.map((n, idx) => (<div key={n.id} onClick={()=>{ navigate(n.page); dismissNotif(n.id) }} style={{ position:'fixed', left:12, right:12, zIndex:9998, top: 68 + idx * 72, background:'rgba(10,13,32,0.97)', backdropFilter:'blur(24px)', WebkitBackdropFilter:'blur(24px)', border:'1px solid '+C.bdL, borderLeft:'4px solid '+n.color, borderRadius:16, padding:'11px 14px', boxShadow:'0 18px 50px rgba(0,0,0,.3)', cursor:'pointer' }}><div style={{ display:'flex', alignItems:'center', gap:10 }}><span style={{ fontSize:18 }}>{n.icon}</span><div style={{ flex:1 }}><div style={{ color:'#fff', fontWeight:800, fontSize:13 }}>{n.title}</div><div style={{ color:'#cbd5e1', fontSize:12, marginTop:2 }}>{n.body}</div></div><button onClick={(e)=>{e.stopPropagation(); dismissNotif(n.id)}} style={{ border:'none', background:'transparent', color:'#cbd5e1', fontSize:18, cursor:'pointer' }}>×</button></div></div>))}
-    </div>
+      {page==='home'       && <HomeScreenV3 user={user} lang={lang} onNav={navigate} />}
+      {page==='path' && <LearningPathScreen user={user} lang={lang} onNav={navigate} />}
+      {page==='flashcards' && <FlashcardScreenV3 user={user} lang={lang} />}
+      {page==='grammar'    && <div className="lm-legacy"><GrammarScreen lang={lang} /></div>}
+      {page==='dictionary' && <DictionaryScreenV3 lang={lang} activeCat={dictCat} />}
+      {page==='exercises'  && <div className="lm-legacy"><ExercisesScreen user={user} lang={lang} /></div>}
+      {page==='profile'    && <div className="lm-legacy"><ProfileScreen user={user} lang={lang} onNav={navigate} /></div>}
+      {page==='settings'   && <div className="lm-legacy"><SettingsScreen user={user} lang={lang} onLangChange={() => setShowLangSel(true)} onLogout={handleLogout} onNav={navigate} onProfileChange={(patch) => setProfile(p => ({ ...p, ...patch }))} /></div>}
+      {page==='chat'       && <div className="lm-legacy"><ChatScreen user={user} lang={lang} /></div>}
+      {page==='admin' && user.isAdmin && <div className="lm-legacy lm-admin-host"><AdminControlCenterStable user={user} lang={lang} /></div>}
+      {page==='duel'       && <div className="lm-legacy"><DuelScreen user={user} lang={lang} onBack={() => navigate('home')} /></div>}
+      {page==='friends'    && <div className="lm-legacy"><FriendsScreen user={user} onNav={navigate} onChallenge={() => navigate('duel')} /></div>}
+      {page==='customWords'   && <div className="lm-legacy"><CustomWordsScreen user={user} lang={lang} onBack={() => navigate('settings')} /></div>}
+      {page==='practiceQueue'&& <div className="lm-legacy"><PracticeQueueScreen user={user} lang={lang} onBack={() => navigate('profile')} /></div>}
+      {page==='learnedWords' && <div className="lm-legacy"><LearnedWordsScreen user={user} lang={lang} onBack={() => navigate('profile')} /></div>}
+      {notifQueue.map((n, i) => (
+        <div key={n.id} role="status" onClick={() => {navigate(n.page);dismissNotif(n.id)}} style={{position:'fixed',zIndex:500,top:85+i*74,right:20,background:'#fff',color:'#303055',padding:'13px 17px',borderLeft:'4px solid '+n.color,borderRadius:13,boxShadow:'0 16px 45px #1d1c4b30',cursor:'pointer',maxWidth:340}}>
+          <strong style={{fontSize:13}}>{n.icon} {n.title}</strong><div style={{fontSize:11,marginTop:4}}>{n.body}</div>
+        </div>
+      ))}
+    </LinguaShell>
   )
 }
 
