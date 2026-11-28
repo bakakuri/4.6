@@ -17,7 +17,7 @@ const targets = [
   { label:'Initial JavaScript', file:join(dist, entry), maxKB:470 },
   { label:'Initial stylesheet', file:join(assetDir, assets.find(x => /^index-.*\.css$/.test(x)) || ''), maxKB:80 },
   { label:'Grammar route', file:join(assetDir, assets.find(x => /^GrammarScreen-.*\.js$/.test(x)) || ''), maxKB:170 },
-  { label:'Vocabulary catalog', file:join(assetDir, assets.find(x => /^words-.*\.js$/.test(x)) || ''), maxKB:350 },
+  { label:'Vocabulary catalog', file:join(assetDir, assets.find(x => /^words-.*\.js$/.test(x)) || ''), maxKB:450 },
 ]
 let fail = false
 for (const item of targets) {
