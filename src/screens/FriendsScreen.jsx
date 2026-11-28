@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useTheme } from '../lib/ThemeContext.jsx'
 import { supabase } from '../lib/supabase.js'
-import { getAllProfiles, getFriends, getPendingFriends, sendFriendRequest,
-         respondFriendRequest, removeFriend, getFriendStatus } from '../utils/db.js'
+import { getAllProfiles } from '../utils/db.js'
+import { getFriends, getPendingFriends, sendFriendRequest, respondFriendRequest, removeFriend, getFriendStatus } from '../utils/friends.js'
 
 function Avatar({ p, size=40, C }) {
   return (
