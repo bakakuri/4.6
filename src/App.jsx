@@ -7,9 +7,11 @@ import AuthScreen        from './components/AuthScreen.jsx'
 import LangSelect        from './components/LangSelect.jsx'
 import Sidebar           from './components/Sidebar.jsx'
 import LinguaShell from './components/LinguaShell.jsx'
+import FeatureScreenV3 from './components/FeatureScreenV3.jsx'
 import './styles/linguamaster3.css'
 import './styles/linguamaster3-path.css'
 import './styles/linguamaster3-compat.css'
+import './styles/linguamaster3-features.css'
 import HomeScreenV3 from './screens/HomeScreenV3.jsx'
 import LearningPathScreen from './screens/LearningPathScreen.jsx'
 import FlashcardScreenV3 from './screens/FlashcardScreenV3.jsx'
@@ -160,18 +162,18 @@ function Inner() {
       {page==='home'       && <HomeScreenV3 user={user} lang={lang} onNav={navigate} />}
       {page==='path' && <LearningPathScreen user={user} lang={lang} onNav={navigate} />}
       {page==='flashcards' && <FlashcardScreenV3 user={user} lang={lang} />}
-      {page==='grammar'    && <div className="lm-legacy"><GrammarScreen lang={lang} /></div>}
+      {page==='grammar'    && <FeatureScreenV3 kind="grammar" lang={lang} onNav={navigate}><div className="lm-legacy"><GrammarScreen lang={lang} /></div></FeatureScreenV3>}
       {page==='dictionary' && <DictionaryScreenV3 lang={lang} activeCat={dictCat} />}
-      {page==='exercises'  && <div className="lm-legacy"><ExercisesScreen user={user} lang={lang} /></div>}
-      {page==='profile'    && <div className="lm-legacy"><ProfileScreen user={user} lang={lang} onNav={navigate} /></div>}
-      {page==='settings'   && <div className="lm-legacy"><SettingsScreen user={user} lang={lang} onLangChange={() => setShowLangSel(true)} onLogout={handleLogout} onNav={navigate} onProfileChange={(patch) => setProfile(p => ({ ...p, ...patch }))} /></div>}
+      {page==='exercises'  && <FeatureScreenV3 kind="exercises" lang={lang} onNav={navigate}><div className="lm-legacy"><ExercisesScreen user={user} lang={lang} /></div></FeatureScreenV3>}
+      {page==='profile'    && <FeatureScreenV3 kind="profile" lang={lang} onNav={navigate}><div className="lm-legacy"><ProfileScreen user={user} lang={lang} onNav={navigate} /></div></FeatureScreenV3>}
+      {page==='settings'   && <FeatureScreenV3 kind="settings" lang={lang} onNav={navigate}><div className="lm-legacy"><SettingsScreen user={user} lang={lang} onLangChange={() => setShowLangSel(true)} onLogout={handleLogout} onNav={navigate} onProfileChange={(patch) => setProfile(p => ({ ...p, ...patch }))} /></div></FeatureScreenV3>}
       {page==='chat'       && <div className="lm-legacy"><ChatScreen user={user} lang={lang} /></div>}
-      {page==='admin' && user.isAdmin && <div className="lm-legacy lm-admin-host"><AdminControlCenterStable user={user} lang={lang} /></div>}
-      {page==='duel'       && <div className="lm-legacy"><DuelScreen user={user} lang={lang} onBack={() => navigate('home')} /></div>}
-      {page==='friends'    && <div className="lm-legacy"><FriendsScreen user={user} onNav={navigate} onChallenge={() => navigate('duel')} /></div>}
-      {page==='customWords'   && <div className="lm-legacy"><CustomWordsScreen user={user} lang={lang} onBack={() => navigate('settings')} /></div>}
-      {page==='practiceQueue'&& <div className="lm-legacy"><PracticeQueueScreen user={user} lang={lang} onBack={() => navigate('profile')} /></div>}
-      {page==='learnedWords' && <div className="lm-legacy"><LearnedWordsScreen user={user} lang={lang} onBack={() => navigate('profile')} /></div>}
+      {page==='admin' && user.isAdmin && <FeatureScreenV3 kind="admin" lang={lang} onNav={navigate}><div className="lm-legacy lm-admin-host"><AdminControlCenterStable user={user} lang={lang} /></div></FeatureScreenV3>}
+      {page==='duel'       && <FeatureScreenV3 kind="duel" lang={lang} onNav={navigate}><div className="lm-legacy"><DuelScreen user={user} lang={lang} onBack={() => navigate('home')} /></div></FeatureScreenV3>}
+      {page==='friends'    && <FeatureScreenV3 kind="friends" lang={lang} onNav={navigate}><div className="lm-legacy"><FriendsScreen user={user} onNav={navigate} onChallenge={() => navigate('duel')} /></div></FeatureScreenV3>}
+      {page==='customWords'   && <FeatureScreenV3 kind="customWords" lang={lang} onNav={navigate}><div className="lm-legacy"><CustomWordsScreen user={user} lang={lang} onBack={() => navigate('settings')} /></div></FeatureScreenV3>}
+      {page==='practiceQueue'&& <FeatureScreenV3 kind="practiceQueue" lang={lang} onNav={navigate}><div className="lm-legacy"><PracticeQueueScreen user={user} lang={lang} onBack={() => navigate('profile')} /></div></FeatureScreenV3>}
+      {page==='learnedWords' && <FeatureScreenV3 kind="learnedWords" lang={lang} onNav={navigate}><div className="lm-legacy"><LearnedWordsScreen user={user} lang={lang} onBack={() => navigate('profile')} /></div></FeatureScreenV3>}
       {notifQueue.map((n, i) => (
         <div key={n.id} role="status" onClick={() => {navigate(n.page);dismissNotif(n.id)}} style={{position:'fixed',zIndex:500,top:85+i*74,right:20,background:'#fff',color:'#303055',padding:'13px 17px',borderLeft:'4px solid '+n.color,borderRadius:13,boxShadow:'0 16px 45px #1d1c4b30',cursor:'pointer',maxWidth:340}}>
           <strong style={{fontSize:13}}>{n.icon} {n.title}</strong><div style={{fontSize:11,marginTop:4}}>{n.body}</div>

@@ -20,7 +20,7 @@ const emptyWord = { word: '', translation: '', article: '', plural: '', phonetic
 const emptyLesson = { title: '', level: 'A1', description: '', order_index: 0, is_locked: false }
 
 function Box({ children, style = {} }) {
-  return <div style={{ border: '1px solid rgba(148,163,184,.22)', borderRadius: 16, background: 'rgba(15,23,42,.35)', padding: 14, ...style }}>{children}</div>
+  return <div style={{ border: '1px solid var(--lm-stroke)', borderRadius: 18, boxShadow:'var(--lm-shadow)', background: 'var(--lm-surface)', padding: 14, ...style }}>{children}</div>
 }
 
 function Btn({ children, onClick, danger = false, active = false, disabled = false }) {
@@ -335,7 +335,7 @@ export default function AdminControlCenterStable({ user }) {
       ) : null}
 
       <div style={{ marginBottom: 16 }}>
-        <div style={{ fontSize: 22, fontWeight: 900 }}>⚙️ Admin Control Center 2.0</div>
+        <div style={{ fontSize: 22, fontWeight: 900 }}>🛡️ Admin Control Center 3.0</div>
         <div style={{ color: C.ts, fontSize: 12, marginTop: 4 }}>👥 {profiles.length} users · ⚡ {stats?.totalXP || 0} XP · 💬 {stats?.totalMsgs || 0}</div>
       </div>
 

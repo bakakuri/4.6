@@ -43,7 +43,7 @@ export const ThemeProvider = ({ children }) => {
         await loadFromProfile(session.user.id)
       } else {
         setUserId(null)
-        setIsDark(true)
+        setIsDark(false)
         setFontSizeState(DEFAULT_FONT)
         setReady(true)
       }
@@ -56,7 +56,7 @@ export const ThemeProvider = ({ children }) => {
         await loadFromProfile(session.user.id)
       } else {
         setUserId(null)
-        setIsDark(true)
+        setIsDark(false)
         setFontSizeState(DEFAULT_FONT)
         setReady(true)
       }

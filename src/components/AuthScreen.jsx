@@ -1,79 +1,103 @@
 import { useState } from 'react'
-import { useTheme } from '../lib/ThemeContext.jsx'
 import { supabase } from '../lib/supabase.js'
 
-export default function AuthScreen() {
-  const { C, gls } = useTheme()
-  const [mode, setMode] = useState('login')
-  const [form, setForm] = useState({ username:'', password:'', confirm:'' })
-  const [err,  setErr]  = useState('')
-  const [busy, setBusy] = useState(false)
+const MIN_PASSWORD=8
+const emailPattern=/^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const normalizeLogin=(value)=>{
+  const v=value.trim().toLowerCase()
+  return v.includes('@')?v:v+'@lm.app' // Backward-compatible sign-in for legacy usernames
+}
 
-  const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }))
-  const inp = (k, type, ph) => (
-    <input key={k} type={type} placeholder={ph} value={form[k]} onChange={set(k)}
-      onKeyDown={e => e.key==='Enter' && handle()}
-      style={{ width:'100%', background:C.card3, border:`1px solid ${C.bdL}`, borderRadius:12,
-               padding:'14px 16px', color:C.t, fontSize:15, outline:'none', boxSizing:'border-box', fontFamily:'inherit' }} />
-  )
-
-  const handle = async () => {
-    setErr('')
-    const { username, password, confirm } = form
-    if (!username.trim() || !password.trim()) { setErr('შეავსე ყველა ველი'); return }
-    if (mode==='register' && password!==confirm) { setErr('პაროლები არ ემთხვევა'); return }
-    if (password.length < 6) { setErr('პაროლი მინ. 6 სიმბოლო'); return }
+export default function AuthScreen(){
+  const [mode,setMode]=useState('login')
+  const [values,setValues]=useState({identifier:'',username:'',email:'',password:'',confirm:''})
+  const [showPassword,setShowPassword]=useState(false)
+  const [busy,setBusy]=useState(false)
+  const [error,setError]=useState('')
+  const [notice,setNotice]=useState('')
+  const set=(k)=>e=>setValues(v=>({...v,[k]:e.target.value}))
+  const switchMode=next=>{setMode(next);setError('');setNotice('')}
+  const submit=async(e)=>{
+    e.preventDefault()
+    if(busy)return
+    setError('');setNotice('')
+    const {identifier,username,email,password,confirm}=values
+    if(mode==='register'){
+      if(username.trim().length<3){setError('მომხმარებლის სახელი მინიმუმ 3 სიმბოლო უნდა იყოს.');return}
+      if(!emailPattern.test(email.trim())){setError('შეიყვანე მოქმედი ელფოსტის მისამართი.');return}
+      if(password.length<MIN_PASSWORD){setError('პაროლი მინიმუმ 8 სიმბოლო უნდა შეიცავდეს.');return}
+      if(password!==confirm){setError('პაროლები ერთმანეთს არ ემთხვევა.');return}
+    }else if(!identifier.trim()||!password){setError('შეავსე ელფოსტა ან მომხმარებლის სახელი და პაროლი.');return}
     setBusy(true)
-    const email = `${username.trim().toLowerCase()}@lm.app`
-    if (mode==='register') {
-      const { error } = await supabase.auth.signUp({ email, password, options:{ data:{ username:username.trim() } } })
-      if (error) { setErr(error.message.includes('already registered') ? 'მომხმარებელი უკვე არსებობს' : error.message); setBusy(false); return }
-      const { error: le } = await supabase.auth.signInWithPassword({ email, password })
-      if (le) { setErr('რეგისტრაცია მოხდა! Supabase → Authentication → Email → "Confirm email" გამორთე.'); setBusy(false); return }
-    } else {
-      const { error } = await supabase.auth.signInWithPassword({ email, password })
-      if (error) {
-        if (error.message.includes('Email not confirmed')) setErr('Supabase → Authentication → Providers → Email → "Confirm email" გამორთე.')
-        else setErr('არასწორი მომხმარებელი ან პაროლი')
-        setBusy(false); return
+    try{
+      if(mode==='register'){
+        const {data,error:signUpError}=await supabase.auth.signUp({
+          email:email.trim().toLowerCase(),password,
+          options:{data:{username:username.trim()}}
+        })
+        if(signUpError)throw signUpError
+        if(!data.session){
+          setNotice('რეგისტრაციის მოთხოვნა მიღებულია. შეამოწმე ელფოსტა და დაადასტურე ანგარიში, თუ დადასტურება ჩართულია.')
+          return
+        }
+        setNotice('ანგარიში შექმნილია. კეთილი იყოს შენი მობრძანება!')
+      }else{
+        const {error:signInError}=await supabase.auth.signInWithPassword({email:normalizeLogin(identifier),password})
+        if(signInError)throw signInError
       }
-    }
-    setBusy(false)
+    }catch(e){
+      const msg=String(e?.message||'').toLowerCase()
+      if(msg.includes('email not confirmed'))setError('ანგარიში ჯერ არ არის დადასტურებული. გადაამოწმე ელფოსტა.')
+      else if(msg.includes('already registered'))setError('ეს ელფოსტა უკვე რეგისტრირებულია.')
+      else if(msg.includes('invalid login credentials'))setError('მომხმარებლის მონაცემები ან პაროლი არასწორია.')
+      else setError('მოთხოვნა ვერ შესრულდა. გადაამოწმე მონაცემები და სცადე ხელახლა.')
+    }finally{setBusy(false)}
   }
-
-  return (
-    <div style={{ minHeight:'100vh', background:`linear-gradient(135deg,${C.bg} 0%,${C.bg2} 50%,${C.bg} 100%)`,
-                  display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center',
-                  padding:24, fontFamily:"'Inter',system-ui,sans-serif", transition:'background 0.3s' }}>
-      <div style={{ marginBottom:32, textAlign:'center' }}>
-        <div style={{ fontSize:56, marginBottom:10 }}>🌍</div>
-        <div style={{ fontSize:30, fontWeight:900, background:`linear-gradient(135deg,${C.a},${C.p})`,
-                      WebkitBackgroundClip:'text', WebkitTextFillColor:'transparent', letterSpacing:-1 }}>LinguaMaster</div>
-        <div style={{ color:C.ts, fontSize:14, marginTop:4 }}>ენების სწავლის პლატფორმა</div>
+  return <div className="lm-auth">
+    <section className="lm-auth-visual" aria-label="LinguaMaster-ის შესახებ">
+      <div className="lm-auth-brand"><span className="lm-auth-brand-symbol">✦</span>LinguaMaster <small style={{fontSize:11,color:'#8b70db'}}>3.0</small></div>
+      <div className="lm-auth-visual-center">
+        <div className="lm-auth-illustration" aria-hidden="true">👩🏻‍🎓📚</div>
+        <h1>ახალი ენა — ახალი შესაძლებლობები</h1>
+        <p>ისწავლე სიტყვები, გაივარჯიშე საუბარში და აიმაღლე ცოდნა ყოველდღე — შენი ტემპით.</p>
       </div>
-      <div style={{ width:'100%', maxWidth:380, ...gls({ padding:28 }) }}>
-        <div style={{ display:'flex', marginBottom:24, background:C.card3, borderRadius:10, padding:4 }}>
-          {['login','register'].map(m => (
-            <button key={m} onClick={() => { setMode(m); setErr('') }}
-              style={{ flex:1, padding:'9px 0', border:'none', borderRadius:8, cursor:'pointer', fontWeight:700, fontSize:14, fontFamily:'inherit', transition:'all .2s', background: mode===m ? C.a : 'transparent', color: mode===m ? '#fff' : C.ts }}>
-              {m==='login' ? 'შესვლა' : 'რეგისტრაცია'}
-            </button>
-          ))}
+      <div className="lm-auth-benefits"><span>🃏 ფლეშქარდები</span><span>📖 გრამატიკა</span><span>🎮 სავარჯიშოები</span><span>🏆 პროგრესი</span></div>
+    </section>
+    <section className="lm-auth-panel">
+      <div className="lm-auth-card">
+        <div className="lm-eyebrow" style={{marginBottom:10}}>LEARN · PRACTICE · GROW</div>
+        <h2>{mode==='login'?'კეთილი იყოს შენი დაბრუნება!':'შექმენი შენი სასწავლო ანგარიში'}</h2>
+        <p>{mode==='login'?'გააგრძელე იქიდან, სადაც ბოლოს გაჩერდი.':'შეინახე შენი პროგრესი და ისწავლე ნებისმიერი მოწყობილობიდან.'}</p>
+        <div className="lm-auth-tabs" role="tablist" aria-label="ავტორიზაციის რეჟიმი">
+          <button role="tab" type="button" aria-selected={mode==='login'} onClick={()=>switchMode('login')}>შესვლა</button>
+          <button role="tab" type="button" aria-selected={mode==='register'} onClick={()=>switchMode('register')}>რეგისტრაცია</button>
         </div>
-        <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
-          {inp('username','text','მომხმარებლის სახელი')}
-          {inp('password','password','პაროლი (მინ. 6 სიმბოლო)')}
-          {mode==='register' && inp('confirm','password','გაიმეორე პაროლი')}
-          {err && <div style={{ color:C.r, fontSize:12, textAlign:'center', background:`${C.r}11`, border:`1px solid ${C.r}33`, borderRadius:10, padding:'10px 14px', lineHeight:1.5 }}>{err}</div>}
-          <button onClick={handle} disabled={busy}
-            style={{ width:'100%', padding:'14px 0', background: busy ? C.card3 : `linear-gradient(135deg,${C.a},${C.p})`,
-                     border:'none', borderRadius:12, color: busy ? C.ts : '#fff', fontSize:16, fontWeight:700,
-                     cursor: busy ? 'default' : 'pointer', fontFamily:'inherit', transition:'all .2s' }}>
-            {busy ? '...' : mode==='login' ? 'შესვლა →' : 'რეგისტრაცია →'}
-          </button>
-          {mode==='login' && <div style={{ textAlign:'center', color:C.tm, fontSize:12 }}>ადმინი: admin / admin123456</div>}
-        </div>
+        <form onSubmit={submit}>
+          {mode==='login'?<label className="lm-auth-field">ელფოსტა ან მომხმარებლის სახელი
+            <input required autoComplete="username" value={values.identifier} onChange={set('identifier')} placeholder="მაგ: name@email.com"/>
+          </label>:<>
+            <label className="lm-auth-field">მომხმარებლის სახელი
+              <input required minLength={3} autoComplete="nickname" value={values.username} onChange={set('username')} placeholder="შენი სახელი"/>
+            </label>
+            <label className="lm-auth-field">ელფოსტა
+              <input required type="email" autoComplete="email" value={values.email} onChange={set('email')} placeholder="name@example.com"/>
+            </label>
+          </>}
+          <label className="lm-auth-field">პაროლი
+            <input required type={showPassword?'text':'password'} autoComplete={mode==='login'?'current-password':'new-password'} minLength={mode==='register'?8:1} value={values.password} onChange={set('password')} placeholder={mode==='register'?'მინიმუმ 8 სიმბოლო':'შეიყვანე პაროლი'}/>
+          </label>
+          {mode==='register'&&<label className="lm-auth-field">გაიმეორე პაროლი
+            <input required type={showPassword?'text':'password'} autoComplete="new-password" value={values.confirm} onChange={set('confirm')} placeholder="იგივე პაროლი"/>
+          </label>}
+          <label style={{display:'flex',alignItems:'center',gap:8,fontSize:11,color:'#78739a',marginBottom:19,cursor:'pointer'}}>
+            <input type="checkbox" checked={showPassword} onChange={e=>setShowPassword(e.target.checked)}/> პაროლის ჩვენება
+          </label>
+          {error&&<div className="lm-auth-error" role="alert">{error}</div>}
+          {notice&&<div className="lm-auth-error" role="status" style={{borderColor:'#9be1bf',background:'#eafff0',color:'#21815d'}}>{notice}</div>}
+          <button type="submit" className="lm-auth-submit" disabled={busy}>{busy?'მუშავდება…':mode==='login'?'შესვლა →':'ანგარიშის შექმნა →'}</button>
+        </form>
+        <div className="lm-auth-note">შენი სასწავლო პროგრესი ინახება დაცულ ანგარიშში.</div>
       </div>
-    </div>
-  )
+    </section>
+  </div>
 }
