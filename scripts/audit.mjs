@@ -35,7 +35,7 @@ const app=read('src/App.jsx'),html=read('index.html'),shell=read('src/components
 const source=read('src/utils/db.js'),auth=read('src/components/AuthScreen.jsx')
 check('All ten feature screens wired', (app.match(/<FeatureScreenV3 kind=/g)||[]).length===10)
 check('Feature screens receive authenticated user', (app.match(/user=\{user\} onNav=\{navigate\}>/g)||[]).length===10)
-check('Responsive nav and 3.1 branding',shell.includes("LinguaMaster 3.1")&&shell.includes('lm-bottom-nav'))
+check('Responsive nav and 3.1 branding',shell.includes("LinguaMaster 3.2")&&shell.includes('lm-bottom-nav'))
 check('Georgian document and accessible viewport',html.includes('lang="ka"')&&!html.includes('user-scalable=no'))
 check('No published default admin password hint',!auth.includes('admin123456'))
 check('Progress saving propagates errors',source.includes("if (error) throw error"))
@@ -62,6 +62,16 @@ check('Page error recovery boundary installed', shellCode.includes('PageErrorBou
 check('Profile preference failures reach visible UI', prefs.includes('setError(\'თემის შენახვა')&&prefs.includes('setError(\'ტექსტის ზომა'))
 check('Custom vocabulary load and delete errors handled', custom.includes('.finally(() => { if (active) setLoading(false) })')&&custom.includes('setError(\'სიტყვის წაშლა'))
 check('New reliability styles loaded', appRoutes.includes('linguamaster3-reliability.css'))
+
+
+const duelApi=read('src/utils/duels.js')
+const duelScreen=read('src/screens/DuelScreen.jsx')
+const bank=read('src/utils/wordBank.js')
+const dbContent=read('src/utils/db.js')
+check('Duel lifecycle uses authenticated server RPCs',duelApi.includes("rpc('duel_secure_respond'")&&duelApi.includes("rpc('duel_secure_answer'")&&!duelApi.includes(".from('duels').update("))
+check('Duel waits for both players and propagates errors',duelScreen.includes("phase === 'waiting'")&&duelScreen.includes('role="alert"')&&duelScreen.includes('submitDuelAnswer'))
+check('Vocabulary loads on demand after authentication',!dbContent.includes("import { allWords } from '../data/words.js'")&&dbContent.includes("await import('../data/words.js')")&&bank.includes('nextCardFromProgress'))
+check('Card pages reference modular word selection',read('src/screens/FlashcardScreenV3.jsx').includes('utils/wordBank.js')&&read('src/screens/FlashcardScreen.jsx').includes('utils/wordBank.js'))
 
 for(const item of report)console.log((item.pass?'PASS':'FAIL')+'  '+item.name)
 if(broken.length)console.error('Broken imports:\n'+broken.join('\n'))

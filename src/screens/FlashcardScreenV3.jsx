@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { LANG } from '../theme.js'
 import { allWords } from '../data/words.js'
 import * as DB from '../utils/db.js'
+import { nextCardFromProgress } from '../utils/wordBank.js'
 import { speakWord } from '../utils/helpers.js'
 import { XP_REWARD } from '../utils/gamification.js'
 
@@ -40,7 +41,7 @@ export default function FlashcardScreenV3({ user, lang }) {
         const p = await DB.getProgress(user.id,lang)
         if(!alive)return
         setProgress(p||{})
-        setCard(DB.nextCardFromProgress(p||{},lang,weakMode?weakIds:null))
+        setCard(nextCardFromProgress(p||{},lang,weakMode?weakIds:null))
       } catch (e) {
         if(alive) setError('სიტყვების პროგრესის ჩატვირთვა ვერ მოხერხდა.')
       } finally {if(alive)setLoading(false)}
@@ -74,7 +75,7 @@ export default function FlashcardScreenV3({ user, lang }) {
       popTimer.current=setTimeout(()=>setXpPop(null),1250)
       const p=await DB.getProgress(user.id,lang)
       setProgress(p||{})
-      setCard(DB.nextCardFromProgress(p||{},lang,weakMode?weakIds:null))
+      setCard(nextCardFromProgress(p||{},lang,weakMode?weakIds:null))
       setFlipped(false)
       setCount(n=>n+1)
     }catch(e){setError('პროგრესის შენახვა ვერ დასრულდა. სცადე თავიდან.')}

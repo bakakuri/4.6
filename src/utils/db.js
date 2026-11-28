@@ -1,6 +1,5 @@
 import { supabase } from '../lib/supabase.js'
 export { supabase }
-import { allWords } from '../data/words.js'
 import { checkNewAchievements } from './gamification.js'
 
 const weekStart = () => {
@@ -19,18 +18,6 @@ export const getProgress = async (userId, lang, strict = false) => {
 export const saveProgress = async (userId, lang, wordId, mastery) => {
   const { error } = await supabase.from('word_progress').upsert({ user_id: userId, lang, word_id: wordId, mastery, updated_at: new Date().toISOString() }, { onConflict: 'user_id,word_id,lang' })
   if (error) throw error
-}
-
-export const nextCardFromProgress = (progMap, lang, allowedIds = null) => {
-  const ws = allWords(lang).filter(w => !allowedIds || allowedIds.includes(w.id))
-  const unseen = ws.filter(w => !progMap[w.id])
-  if (unseen.length) return unseen[0]
-  return ws.filter(w => (progMap[w.id]?.mastery || 0) < 100).sort((a, b) => {
-    const pa = progMap[a.id] || { mastery: 0, ts: 0 }
-    const pb = progMap[b.id] || { mastery: 0, ts: 0 }
-    if (pa.mastery !== pb.mastery) return pa.mastery - pb.mastery
-    return (pa.ts || 0) - (pb.ts || 0)
-  })[0] || null
 }
 
 export const getWeakWordIds = async (userId, lang) => {
@@ -91,6 +78,7 @@ export const getDailyActivity = async (userId, days = 14) => {
 }
 
 export const getStats = async (userId, lang) => {
+  const { allWords } = await import('../data/words.js')
   const ws = allWords(lang)
   const [{ data: prog }, { data: prof }, { data: acts }] = await Promise.all([
     supabase.from('word_progress').select('mastery').eq('user_id', userId).eq('lang', lang),

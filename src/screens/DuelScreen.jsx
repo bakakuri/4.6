@@ -4,7 +4,7 @@ import { LANG } from '../theme.js'
 import { allWords } from '../data/words.js'
 import { supabase } from '../lib/supabase.js'
 import { getAllProfiles } from '../utils/db.js'
-import { createDuel, respondDuel, submitDuelScore, getActiveDuel } from '../utils/duels.js'
+import { createDuel, respondDuel, submitDuelAnswer, getActiveDuel } from '../utils/duels.js'
 
 const TOTAL = 10
 const norm = s => s.trim().replace(/\s+/g, ' ').toLowerCase()
@@ -23,6 +23,7 @@ export default function DuelScreen({ user, lang, onBack }) {
   const [fb,       setFb]      = useState(null)   // null | 'ok' | 'bad'
   const [myScore,  setMyScore] = useState(0)
   const [busy,     setBusy]    = useState(false)
+  const [error,    setError]   = useState('')
 
   const isChallenger = duel?.challenger_id === user.id
   const opName  = duel ? (isChallenger ? duel.opponent_name   : duel.challenger_name) : ''
@@ -36,23 +37,30 @@ export default function DuelScreen({ user, lang, onBack }) {
 
   // ── On mount: check for existing duel ────────────────────────
   useEffect(() => {
+    let active = true
     const init = async () => {
-      const d = await getActiveDuel(user.id)
-      if (d) {
-        setDuel(d)
-        setWordObjs(buildWords(d.words, d.lang))
-        if (d.status === 'pending') {
-          setPhase(d.challenger_id === user.id ? 'sent' : 'incoming')
-        } else {
-          setPhase('active')
+      try {
+        const d = await getActiveDuel(user.id)
+        if (!active) return
+        if (d) {
+          setDuel(d)
+          setWordObjs(buildWords(d.words, d.lang))
+          const answered = Number(d.challenger_id === user.id ? d.ch_answered : d.op_answered) || 0
+          setQ(answered)
+          setMyScore(Number(d.challenger_id === user.id ? d.ch_score : d.op_score) || 0)
+          if (d.status === 'pending') setPhase(d.challenger_id === user.id ? 'sent' : 'incoming')
+          else setPhase(answered >= d.words.length ? 'waiting' : 'active')
+          return
         }
-        return
+        const profiles = await getAllProfiles()
+        if (active) setUsers(profiles.filter(p => p.id !== user.id))
+      } catch (e) {
+        console.error('duel init', e)
+        if (active) setError('დუელის ჩატვირთვა ვერ მოხერხდა. სცადე ხელახლა.')
       }
-      // Load lobby users
-      const profiles = await getAllProfiles()
-      setUsers(profiles.filter(p => p.id !== user.id))
     }
-    init()
+    void init()
+    return () => { active = false }
   }, [user.id, buildWords])
 
   // ── Realtime subscription on active duel ─────────────────────
@@ -64,7 +72,7 @@ export default function DuelScreen({ user, lang, onBack }) {
         filter: `id=eq.${duel.id}`
       }, ({ new: d }) => {
         setDuel(d)
-        if (d.status === 'active' && phase === 'sent') {
+        if (d.status === 'active' && (phase === 'sent' || phase === 'incoming')) {
           setWordObjs(buildWords(d.words, d.lang))
           setPhase('active')
         }
@@ -80,7 +88,8 @@ export default function DuelScreen({ user, lang, onBack }) {
 
   // ── Challenge a user ─────────────────────────────────────────
   const challenge = async (opponent) => {
-    setBusy(true)
+    if (busy) return
+    setBusy(true); setError('')
     try {
       const ws = [...allWords(lang)].sort(() => Math.random() - 0.5).slice(0, TOTAL)
       const d = await createDuel(
@@ -91,32 +100,56 @@ export default function DuelScreen({ user, lang, onBack }) {
       setDuel(d)
       setWordObjs(buildWords(d.words, d.lang))
       setPhase('sent')
-    } catch(e) { console.error(e) }
-    setBusy(false)
+    } catch(e) {
+      console.error('challenge', e)
+      setError('მოწვევა ვერ გაიგზავნა. შეამოწმე კავშირი ან სცადე სხვა მოწინააღმდეგე.')
+    } finally { setBusy(false) }
   }
 
   // ── Accept / Decline ─────────────────────────────────────────
   const respond = async (accept) => {
-    const d = await respondDuel(duel.id, accept)
-    if (accept) { setDuel(d); setPhase('active') }
-    else         { setDuel(null); setPhase('lobby')
-                   getAllProfiles().then(ps => setUsers(ps.filter(p => p.id !== user.id))) }
+    if (busy || !duel?.id) return
+    setBusy(true); setError('')
+    try {
+      const d = await respondDuel(duel.id, accept)
+      if (accept) {
+        setDuel(d)
+        setWordObjs(buildWords(d.words, d.lang))
+        setPhase('active')
+      } else {
+        setDuel(null)
+        setPhase('lobby')
+        const profiles = await getAllProfiles()
+        setUsers(profiles.filter(p => p.id !== user.id))
+      }
+    } catch (e) {
+      console.error('duel respond', e)
+      setError('დუელზე პასუხის გაგზავნა ვერ მოხერხდა. სცადე ხელახლა.')
+    } finally { setBusy(false) }
   }
 
   // ── Submit answer ─────────────────────────────────────────────
   const submit = async () => {
-    if (!wordObjs[q] || fb) return
+    if (!wordObjs[q] || fb || busy || !inp.trim() || !duel?.id) return
+    setBusy(true); setError('')
     const correct = norm(inp) === norm(wordObjs[q].t)
-    setFb(correct ? 'ok' : 'bad')
-    const newScore = myScore + (correct ? 1 : 0)
-    setMyScore(newScore)
-    const done = q + 1 >= TOTAL
-    await submitDuelScore(duel.id, isChallenger, newScore, done)
-    setTimeout(() => {
-      setFb(null); setInp('')
-      if (done) setPhase('done')
-      else setQ(i => i + 1)
-    }, 1000)
+    try {
+      const updated = await submitDuelAnswer(duel.id, correct)
+      setDuel(updated)
+      const newScore = Number(isChallenger ? updated.ch_score : updated.op_score) || 0
+      const answered = Number(isChallenger ? updated.ch_answered : updated.op_answered) || (q + 1)
+      setMyScore(newScore)
+      setFb(correct ? 'ok' : 'bad')
+      setTimeout(() => {
+        setFb(null); setInp('')
+        if (updated.status === 'done') setPhase('done')
+        else if (answered >= wordObjs.length) setPhase('waiting')
+        else setQ(answered)
+      }, 900)
+    } catch (e) {
+      console.error('duel submit', e)
+      setError('პასუხი ვერ შენახა. ხელახლა სცადე, შენი ქულა არ დაკარგულა.')
+    } finally { setBusy(false) }
   }
 
   const S = { fontFamily:"'Inter',system-ui,sans-serif", padding:'14px 14px 20px' }
@@ -170,6 +203,20 @@ export default function DuelScreen({ user, lang, onBack }) {
     )
   }
 
+  if (phase === 'waiting' && duel) {
+    return (
+      <div style={S}>
+        <button onClick={onBack} style={{ background:'none', border:'none', color:C.ts, cursor:'pointer', fontSize:13, marginBottom:16 }}>← უკან</button>
+        <div style={{ textAlign:'center', padding:'45px 16px' }}>
+          <div style={{ fontSize:56, marginBottom:13 }}>⏳</div>
+          <h2 style={{ color:C.t, fontSize:22, margin:'0 0 9px' }}>შენი 10 პასუხი შენახულია</h2>
+          <p style={{ color:C.ts, fontSize:13, lineHeight:1.7 }}>შენი ქულაა {myScore}. ველოდებით მეორე მოთამაშის დასრულებას. შედეგი ავტომატურად გამოჩნდება.</p>
+          {error && <p role="alert" style={{ color:C.r, fontSize:12 }}>{error}</p>}
+        </div>
+      </div>
+    )
+  }
+
   // ══ ACTIVE ══════════════════════════════════════════════════
   if (phase === 'active' && wordObjs.length > 0) {
     const word = wordObjs[Math.min(q, wordObjs.length - 1)]
@@ -215,14 +262,15 @@ export default function DuelScreen({ user, lang, onBack }) {
           )}
         </div>
 
+        {error && <p role="alert" style={{ color:C.r, fontSize:12, marginBottom:10 }}>{error}</p>}
         {/* Input */}
         <div style={{ display:'flex', gap:8 }}>
-          <input value={inp} onChange={e => setInp(e.target.value)}
+          <input value={inp} onChange={e => setInp(e.target.value)} disabled={busy} aria-label="სიტყვის ქართული თარგმანი"
             onKeyDown={e => e.key === 'Enter' && submit()}
-            placeholder="Enter translation..."
+            placeholder="ჩაწერე ქართული თარგმანი..."
             style={{ flex:1, background:C.card2, color:C.t, border:`1px solid ${C.bdL}`,
               borderRadius:12, padding:'14px 12px', fontFamily:'inherit', outline:'none' }} />
-          <button onClick={submit} disabled={!!fb || !inp.trim()}
+          <button onClick={submit} disabled={!!fb || busy || !inp.trim()}
             style={{ background:`linear-gradient(135deg,${C.a},${C.p})`, border:'none',
               borderRadius:12, padding:'0 16px', color:'#fff', fontWeight:700,
               cursor:'pointer', fontFamily:'inherit' }}>✓</button>
@@ -243,11 +291,12 @@ export default function DuelScreen({ user, lang, onBack }) {
           <div style={{ fontSize:64, marginBottom:16 }}>⚔️</div>
           <div style={{ color:C.t, fontWeight:800, fontSize:22, marginBottom:4 }}>{title}</div>
           <div style={{ color:C.ts, fontSize:13, marginBottom:28 }}>{sub}</div>
+          {error && <p role="alert" style={{ color:C.r, fontSize:12, marginBottom:13 }}>{error}</p>}
           {phase === 'incoming' && (
             <div style={{ display:'flex', gap:10, justifyContent:'center' }}>
-              <button onClick={() => respond(true)} style={{ background:`linear-gradient(135deg,${C.g},${C.a})`, border:'none',
+              <button disabled={busy} onClick={() => respond(true)} style={{ background:`linear-gradient(135deg,${C.g},${C.a})`, border:'none',
                 borderRadius:12, padding:'12px 24px', color:'#fff', fontWeight:700, cursor:'pointer', fontFamily:'inherit' }}>დამტკიცება</button>
-              <button onClick={() => respond(false)} style={{ background:C.card2, border:`1px solid ${C.bdL}`,
+              <button disabled={busy} onClick={() => respond(false)} style={{ background:C.card2, border:`1px solid ${C.bdL}`,
                 borderRadius:12, padding:'12px 24px', color:C.t, fontWeight:700, cursor:'pointer', fontFamily:'inherit' }}>უარი</button>
             </div>
           )}
@@ -262,6 +311,7 @@ export default function DuelScreen({ user, lang, onBack }) {
       <button onClick={onBack} style={{ background:'none', border:'none', color:C.ts, cursor:'pointer',
         fontSize:13, marginBottom:16, padding:0 }}>← უკან</button>
       <div style={{ color:C.t, fontWeight:800, fontSize:20, marginBottom:12 }}>აირჩიე მოწინააღმდეგე</div>
+      {error && <p role="alert" style={{ color:C.r, fontSize:12, marginBottom:13 }}>{error}</p>}
       <div style={{ display:'grid', gap:10 }}>
         {users.map(u => (
           <div key={u.id} style={{ background:C.card2, border:`1px solid ${C.bdL}`, borderRadius:16,

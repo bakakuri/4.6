@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from 'react'
 import { LANG, LEVEL_COLORS } from '../theme.js'
 import { allWords, getWordLevel } from '../data/words.js'
 import * as DB from '../utils/db.js'
+import { nextCardFromProgress } from '../utils/wordBank.js'
 import { speakWord } from '../utils/helpers.js'
 import { preload } from '../utils/tts.js'
 import { XP_REWARD } from '../utils/gamification.js'
@@ -55,7 +56,7 @@ export default function FlashcardScreen({ user, lang }) {
       const p = await DB.getProgress(user.id, lang)
       if (!alive) return
       setProgress(p)
-      setCard(DB.nextCardFromProgress(p, lang, weakMode ? weakIds : null))
+      setCard(nextCardFromProgress(p, lang, weakMode ? weakIds : null))
       setCount(0)
       setLoading(false)
       DB.bumpSession(user.id)
@@ -83,7 +84,7 @@ export default function FlashcardScreen({ user, lang }) {
     xpTimer.current = setTimeout(() => setXpFloat(null), 1200)
     const p = await DB.getProgress(user.id, lang)
     setProgress(p)
-    setCard(DB.nextCardFromProgress(p, lang, weakMode ? weakIds : null))
+    setCard(nextCardFromProgress(p, lang, weakMode ? weakIds : null))
     setFlipped(false)
     setCount(c => c + 1)
   }
