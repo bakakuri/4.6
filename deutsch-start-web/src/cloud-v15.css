@@ -1,0 +1,28 @@
+/* A softer, more unified cloud interface and lighter repaint cost. */
+:root{--accent:#3fbdaa;--accent-strong:#288577;--accent-soft:#e5fbf8;--cloud0:#ddfaf5;--cloud1:#f7fefd;--ink:#17433c;--muted:#4e8078;--surface-shadow:0 6px 16px #48a7991b,0 1px 3px #76bcb215,inset 0 1px 0 #fff}
+html{background:linear-gradient(180deg,#dbf9f5 0,#ecfcfa 41%,#f6fefd 100%)}
+body:before,body:after{animation:none!important;will-change:auto;opacity:.65}
+.header-wrap{background:#eefcfaf5;backdrop-filter:none;box-shadow:0 3px 12px #3d998b15}
+.nav-wrap{backdrop-filter:none;background:#effcfaf5}
+.nav{box-shadow:0 4px 14px #4cab9d1c;border-radius:22px}
+.nav button.active{background:linear-gradient(140deg,#eafcf9,#d7f9f4)}
+.hero,.cloud-hero,.word-card,.word-card.burst-card{background:radial-gradient(ellipse at 87% 2%,#fff 0%,transparent 42%),linear-gradient(148deg,#fafefe,#e5fbf8);border:1.5px solid #fff;box-shadow:0 9px 24px #48a79926,inset 0 1px 0 white}
+.card,.row-btn,.stat,.shortcut,.lesson-card,.empty,.result,.word-list,.study-intro{border:1px solid #feffff}
+.primary,.level-tabs button.chosen{background:linear-gradient(135deg,#58cbba,#2e9e8d);box-shadow:0 5px 12px #36877b35,inset 0 1px 0 #ffffff35}
+.shortcut .tile-png,.stat-png,.bucket-png{filter:drop-shadow(0 3px 4px #3ea99927)}
+.shortcut b{font-weight:680}
+.row-btn .arrow{margin-left:auto;flex-shrink:0}
+.section{scroll-margin-top:80px}
+button:focus-visible,input:focus-visible{outline:2px solid #4dc8b6;outline-offset:2px}
+.gk-panel{margin:7px 0 11px;background:linear-gradient(145deg,#f0fcfb,#e7fbf8);border-radius:13px;border:1px solid #d7f8f3;padding:5px;max-width:100%;overflow:hidden}
+.gk-mini{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.45fr);gap:4px}
+.gk-panel .gk-key,.gk-panel .gk-toggle{padding:3px 0!important;min-height:36px;border:1px solid #d3f4ef;border-radius:9px;background:#fff;color:#258375;font:700 15px DeutschUI,system-ui,sans-serif;box-shadow:0 2px 3px #47a49618;touch-action:manipulation}
+.gk-panel .gk-toggle{font-size:11px;background:#dbf9f5}
+.gk-full[hidden]{display:none}.gk-full{display:grid;gap:4px;margin-top:8px}.gk-row{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:3px}.gk-row.gk-special{grid-template-columns:1fr 2.8fr 1fr 1fr 1fr 1fr}.gk-row.gk-special .gk-key{font-size:12px}.gk-panel .gk-selected{background:#cbf6f0}
+.gk-panel .gk-key:active,.gk-panel .gk-toggle:active{background:#d7f9f4;transform:scale(.94)}
+@media(prefers-reduced-motion:no-preference){.shortcut,.row-btn,.primary,.secondary,.nav button{transition:transform .16s ease,background-color .16s ease,border-color .16s ease}.shortcut:active,.row-btn:active,.primary:active,.secondary:active{transform:scale(.985)}.gk-full:not([hidden]){animation:gk-open .16s ease-out}@keyframes gk-open{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}}
+/* Avoid moving the submit target when a focused answer field loses focus. */
+body:has(.daily-answer-input:focus) .nav-wrap{display:block}
+body:has(.daily-answer-input:focus) .shell{padding-bottom:100px}
+@media (max-height:520px){.nav-wrap{display:none!important}.shell{padding-bottom:20px!important}}
+.word-list .sense-badge{display:inline-block;margin-left:5px;padding:2px 6px;border-radius:6px;background:#e7fbf8;color:#348b7e;font-size:10px;font-weight:650;vertical-align:middle}

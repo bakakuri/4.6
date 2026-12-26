@@ -1,0 +1,32 @@
+.lex16-panel{margin-bottom:13px}
+.lex16-icon{width:42px;height:42px;object-fit:contain;filter:drop-shadow(0 3px 4px #379a8b1e)}
+.lex16-levels{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.lex16-levels button{min-width:40px;flex:1;padding:7px;min-height:44px;border-radius:14px}
+.lex16-levels .chosen{background:#dcf9f5;color:#2e8d7f;border:1px solid #6fc4b7;font-weight:700}
+.lex16-count{font-size:13px;font-weight:700;color:#318e80}
+.lex16-group-list{max-height:370px;overflow:auto;overscroll-behavior:contain}
+.lex16-mode{display:flex;align-items:center;justify-content:space-between;width:100%;margin:7px 0;gap:7px;text-align:left;background:#fff;border:1px solid #d5ede9;padding:12px 13px;border-radius:16px;box-shadow:0 3px 8px #46978b12}
+.lex16-mode>span{display:flex;flex-direction:column;min-width:0;gap:4px;overflow-wrap:anywhere}
+.lex16-mode small{color:#53847d}
+.lex16-mode:disabled{opacity:.52}
+.lex16-sense-link{display:flex;width:100%;align-items:center;justify-content:space-between;gap:7px;border-bottom:1px solid #dcf1ee;padding:10px 0;text-align:left}
+.lex16-sense-link>span{min-width:0;overflow-wrap:anywhere}
+.lex16-sense-link small,.lex16-history small{display:block;color:#548880;margin-top:3px}
+.lex16-status{border-radius:11px;background:#e2f5f2;color:#457f76;font-size:10px;font-weight:700;padding:5px 8px;text-align:center;font-style:normal;white-space:nowrap}
+.lex16-status.hard{background:#f9e4e9;color:#943954}
+.lex16-status.medium{background:#fff0d6;color:#815f20}
+.lex16-status.easy{background:#e2f5eb;color:#26714f}
+.lex16-card{position:relative;margin:14px 0;min-height:190px;overflow:hidden;border:1px solid #fff;background:linear-gradient(145deg,#fff,#edfcfa);box-shadow:0 10px 25px #389c8d23;border-radius:24px;padding:8px}
+.lex16-face{width:100%;min-height:182px;display:flex;flex-direction:column;gap:15px;align-items:center;justify-content:center;text-align:center;overflow-wrap:anywhere;padding:16px 8px 36px}
+.lex16-face strong{font-size:24px;color:#298779;line-height:1.35}
+.lex16-face small{color:#578f87}
+.lex16-card>.speech{position:absolute;bottom:7px;right:9px}
+.lex16-grade{display:flex;gap:6px;margin:12px 0}
+.lex16-grade button{flex:1;min-width:0;font-size:12px;padding:8px 4px}
+.lex16-pair{display:flex;align-items:center;gap:8px;margin:14px 0}
+.lex16-pair>div{flex:1;min-width:0;text-align:center;display:flex;align-items:center;flex-direction:column;gap:6px;min-height:78px;background:#e9fbf9;border:1px solid #d2f5f0;border-radius:17px;padding:12px 5px;color:#318a7d;overflow-wrap:anywhere}
+.lex16-panel>.secondary{margin-top:7px}
+.lex16-history{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #dcf2ef;overflow-wrap:anywhere}
+.lex16-history>span{min-width:0}
+#lex16-form input{width:100%;margin-bottom:8px}
+#lex16-form button{width:100%}

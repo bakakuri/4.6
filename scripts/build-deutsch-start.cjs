@@ -1,0 +1,14 @@
+const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process'),crypto=require('node:crypto');
+const root=path.resolve(__dirname,'..'),src=path.join(root,'deutsch-start-web'),out=path.join(root,'dist');
+fs.rmSync(out,{force:true,recursive:true});fs.cpSync(path.join(src,'src'),out,{recursive:true});
+const archive=Buffer.concat(fs.readdirSync(path.join(src,'pack')).filter(n=>n.startsWith('data-')).sort().map(n=>fs.readFileSync(path.join(src,'pack',n))));
+const expected=fs.readFileSync(path.join(src,'pack.sha256'),'utf8').trim();if(crypto.createHash('sha256').update(archive).digest('hex')!==expected)throw Error('Data archive checksum mismatch');
+cp.execFileSync('tar',['-xz','-C',out],{input:archive,maxBuffer:40*1024*1024});
+const entries=[];function scan(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,e.name);if(e.isDirectory())scan(p);else entries.push(path.relative(out,p).replaceAll(path.sep,'/'))}}scan(out);
+const hash=crypto.createHash('sha256');for(const f of entries.sort())hash.update(fs.readFileSync(path.join(out,f)));
+const cache='deutsch-start-'+hash.digest('hex').slice(0,16);
+fs.writeFileSync(path.join(out,'sw.js'),`const CACHE=${JSON.stringify(cache)},FILES=${JSON.stringify(['./',...entries.map(f=>'./'+f)])};self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('deutsch-start-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;if(e.request.mode==='navigate'){e.respondWith(fetch(e.request).catch(()=>caches.match('./index.html')));return}e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)))})`);
+const apk=Buffer.concat(fs.readdirSync(path.join(src,'apk')).filter(n=>n.startsWith('apk-')).sort().map(n=>fs.readFileSync(path.join(src,'apk',n))));
+if(crypto.createHash('sha256').update(apk).digest('hex')!==fs.readFileSync(path.join(src,'apk.sha256'),'utf8').trim())throw Error('APK checksum mismatch');
+fs.mkdirSync(path.join(out,'downloads'),{recursive:true});fs.writeFileSync(path.join(out,'downloads','Deutsch-Start-v1.9.apk'),apk);
+console.log('Deutsch Start web compiled',entries.length,'files',cache);

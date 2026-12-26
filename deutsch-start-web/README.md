@@ -1,0 +1,4 @@
+# Deutsch Start 1.9 web
+Same Android v1.9 UI, 6,871 words, A1–C2 learning logic, smart repetition, grammar, tests and profile. Source in src; build script reconstructs exact compressed runtime vocabulary/images/fonts (checked SHA256) and produces static dist. Prior LinguaMaster React/Supabase source is retained in the repository; use npm run build:legacy for prior build. Progress is browser-local/IndexedDB, not account-synced. Import/export supports Android v1 backup format. Web Speech and microphone availability depend on browser permissions/voices; native Android audio pack and scheduled background reminders remain Android-only. PWA offline after initial full cache install. No private signers, credentials, learner records or app user data included.
+
+The public Android APK is the exact signed v1.9 build, reconstructed from checksum-verified chunks into /downloads/Deutsch-Start-v1.9.apk. The private signing key is not included.

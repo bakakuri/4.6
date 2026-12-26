@@ -1,0 +1,21 @@
+/* Compact typing-friendly daily quiz; leave native keyboard room without hiding navigation on other screens. */
+.daily-quiz{padding:16px;margin-top:8px;display:grid;gap:12px}
+.daily-quiz-progress{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:.81rem;font-weight:600;color:var(--muted)}
+.daily-quiz-progress b{font-size:.87rem;color:var(--ink);white-space:nowrap}
+.daily-quiz .bar{margin:0;height:6px}
+.daily-quiz-kicker{color:var(--purple-dark);font-size:.78rem;font-weight:700;letter-spacing:.015em;margin:4px 0 -7px}
+.daily-quiz-prompt{font-size:clamp(1.13rem,4.4vw,1.35rem);line-height:1.35;margin:0;overflow-wrap:anywhere}
+.daily-quiz-hint{background:#ebfcf9;color:var(--ink);border:1px solid #d7f9f4;border-radius:12px;padding:10px 12px;font-size:.92rem;line-height:1.5;margin:0}
+.daily-answer-form{display:grid;gap:7px;margin:2px 0 0}
+.daily-answer-form label,.daily-answered small{font-size:.8rem;color:var(--muted);font-weight:600;display:block}
+.daily-answer-input{width:100%;min-width:0;height:46px;font:inherit;font-size:16px;color:var(--ink);padding:10px 13px;border:1px solid #b9f4eb;border-radius:13px;background:#fff;outline:none;scroll-margin-block:14px}
+.daily-answer-input:focus{border-color:#5fe5d1;box-shadow:0 0 0 3px #7eeada32}
+.daily-quiz .daily-submit{width:100%;height:auto;min-height:44px;padding:10px 14px;font-size:.92rem;line-height:1.4;margin:0}
+.daily-quiz .daily-options{display:grid;gap:7px;margin:0}
+.daily-quiz .daily-options .row-btn{margin:0;padding:10px 12px;min-height:44px;line-height:1.35;font-size:.92rem}
+.daily-answered{display:grid;gap:3px;background:#f1fbfa;border-radius:12px;padding:9px 12px;overflow-wrap:anywhere}
+.daily-quiz-feedback{padding:9px 12px;border-radius:12px;font-size:.88rem;font-weight:600;overflow-wrap:anywhere}
+.daily-quiz-feedback.right{background:#e7f7ee;color:#176a55}
+.daily-quiz-feedback.wrong{background:#fff0f2;color:#9d3151}
+body:has(.daily-answer-input:focus) .nav-wrap{display:none}
+body:has(.daily-answer-input:focus) .shell{padding-bottom:18px}

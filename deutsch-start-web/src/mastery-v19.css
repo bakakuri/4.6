@@ -1,0 +1,13 @@
+.mastery-panel{display:grid;gap:12px}
+.mastery-panel h2,.mastery-panel p{margin:0;overflow-wrap:anywhere}
+.mastery-row{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid rgba(85,130,134,.16)}
+.mastery-row span{min-width:0;flex:1}
+.mastery-row span small{display:block;margin-top:4px;color:var(--muted,#547477);font-size:.84rem;line-height:1.55}
+.mastery-mark{display:grid;place-items:center;flex:0 0 30px;height:30px;background:#edf3f2;color:#647f80;border-radius:12px}
+.mastery-mark.ok{background:#d6eee4;color:#216b56}
+.mastery-status{color:#216b56;font-weight:800}
+.mastery-panel form{display:grid;gap:12px}
+.mastery-panel form input{width:100%;min-width:0;padding:14px;border:1px solid #bdd6d3;border-radius:18px;background:#fff;color:#243b44;font:inherit}
+.mastery-panel details{font-size:.9rem;overflow-wrap:anywhere}
+.mastery-panel details p{padding:9px 0}
+.mastery-panel button{white-space:normal;line-height:1.35}

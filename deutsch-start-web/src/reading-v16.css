@@ -1,0 +1,19 @@
+/* Inherit Deutsch Start's existing sky theme; only local layouts are defined. */
+.rv-card,.rv-mode{display:grid;gap:12px;padding:16px;margin-block:12px;min-width:0}
+.rv-card h3,.rv-mode h3,.rv-card p,.rv-mode p{margin:0}
+.rv-mode-head{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:10px}
+.rv-icon{width:42px;height:42px;object-fit:contain}
+.rv-mode-head h3{font-size:.97rem;line-height:1.45}
+.rv-mode-head .sub{font-size:.76rem;line-height:1.55;margin-top:3px}
+.rv-mode-head .pill{font-size:.75rem;min-width:25px;text-align:center;padding:6px 8px}
+.rv-passage{display:grid;gap:8px;padding:15px 13px;border:1px solid #d5f2ee;background:#f3fdfc;border-radius:20px;line-height:1.7;color:#20554d;font-size:1.15rem;overflow-wrap:anywhere}
+.rv-audio{display:grid;gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.rv-audio .secondary{font-size:.78rem;padding:10px 6px;min-height:44px}
+.rv-audio-status:empty{display:none}
+.rv-audio-status{overflow-wrap:anywhere;font-size:.8rem}
+.rv-input{resize:vertical;min-height:92px;line-height:1.5;font-family:inherit}
+.rv-result{text-align:center}
+.rv-result .pp-big-icon{margin:auto}
+.rv-card .pp-feedback{overflow-wrap:anywhere}
+.rv-card button,.rv-mode button{min-width:0}
+@media(max-width:350px){.rv-mode-head{grid-template-columns:34px minmax(0,1fr) auto;gap:7px}.rv-icon{width:34px;height:34px}.rv-card,.rv-mode{padding:12px}}
